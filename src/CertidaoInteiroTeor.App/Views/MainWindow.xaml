@@ -40,6 +40,17 @@
         </ui:TitleBar>
 
         <TabControl x:Name="Abas" Grid.Row="1" Margin="16,0,16,16" SelectionChanged="AoTrocarAba">
+          <TabItem x:Name="AbaConferencia">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="DocumentSearch24" Margin="0,0,6,0" />
+                    <TextBlock Text="Conferência de Mandados" VerticalAlignment="Center" />
+                </StackPanel>
+            </TabItem.Header>
+            <!-- Preenchido na primeira vez que a aba é aberta (MainWindow.xaml.cs) -->
+            <wfi:WindowsFormsHost x:Name="HospedeConferencia" Margin="0,8,0,0" />
+          </TabItem>
+
           <TabItem x:Name="AbaInteiroTeor">
             <TabItem.Header>
                 <StackPanel Orientation="Horizontal">
@@ -94,13 +105,13 @@
                                 <Border Width="88" Height="88" CornerRadius="44" Background="#E3ECF6" Margin="0,0,0,18">
                                     <ui:SymbolIcon Symbol="ImageAdd24" FontSize="44" Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
                                 </Border>
-                                <TextBlock Text="Arraste as fotos da página aqui" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                <TextBlock Text="Arraste as fotos ou o PDF da página aqui" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                 <TextBlock Text="ou clique para escolher no computador" FontSize="14" HorizontalAlignment="Center" Margin="0,6,0,18"
                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Escolher fotos" HorizontalAlignment="Center"
+                                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Escolher arquivos" HorizontalAlignment="Center"
                                            Padding="18,8" Command="{Binding AdicionarFotosCommand}" />
-                                <TextBlock Text="JPG, PNG ou HEIC (iPhone)  ·  frente e verso, se houver" FontSize="12" HorizontalAlignment="Center"
+                                <TextBlock Text="JPG, PNG, HEIC (iPhone) ou PDF  ·  frente e verso, se houver" FontSize="12" HorizontalAlignment="Center"
                                            Margin="0,18,0,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
                                     <ui:SymbolIcon Symbol="ShieldCheckmark24" Margin="0,0,6,0" Foreground="#2E7D32"
@@ -280,16 +291,6 @@
         </Grid>
           </TabItem>
 
-          <TabItem x:Name="AbaConferencia">
-            <TabItem.Header>
-                <StackPanel Orientation="Horizontal">
-                    <ui:SymbolIcon Symbol="DocumentSearch24" Margin="0,0,6,0" />
-                    <TextBlock Text="Conferência de Mandados" VerticalAlignment="Center" />
-                </StackPanel>
-            </TabItem.Header>
-            <!-- Preenchido na primeira vez que a aba é aberta (MainWindow.xaml.cs) -->
-            <wfi:WindowsFormsHost x:Name="HospedeConferencia" Margin="0,8,0,0" />
-          </TabItem>
         </TabControl>
 
         <ContentPresenter x:Name="HospedeDialogos" Grid.Row="0" Grid.RowSpan="2" />

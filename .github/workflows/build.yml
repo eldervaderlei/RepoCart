@@ -54,7 +54,7 @@ jobs:
       - name: Autoteste do executável (imagem, OCR, docx, conferência)
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath publish/CartorioSuite.exe -ArgumentList '--selftest' -PassThru
+          $p = Start-Process -FilePath publish/CartorioSuite.exe -ArgumentList '--selftest', "$pwd/tests/ConferenciaMandado/amostras/mandado-escaneado.pdf" -PassThru
           if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Autoteste travou" }
           if ($p.ExitCode -ne 0) { throw "Autoteste falhou com código $($p.ExitCode)" }
           Write-Host "Autoteste OK"

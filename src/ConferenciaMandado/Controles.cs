@@ -9,15 +9,35 @@ namespace ConferenciaMandado
 {
     static class Cores
     {
-        public static readonly Color Fundo = Hex("#f4f1ea"), Papel = Hex("#fffdf8"), Tinta = Hex("#1f2a2e"), Apagado = Hex("#5f6b6e"),
-            Linha = Hex("#ddd6c8"), Suave = Hex("#f6f2e9"), Destaque = Hex("#1d4e5f"), Destaque2 = Hex("#2b6a7e"),
+        // Mesma paleta da aba "Certidão de Inteiro Teor" (tema claro do WPF-UI, cor de destaque #1F4E79)
+        public static readonly Color Fundo = Hex("#fafafa"), Papel = Hex("#ffffff"), Tinta = Hex("#1c1c1c"), Apagado = Hex("#616161"),
+            Linha = Hex("#e5e5e5"), Suave = Hex("#f7f9fc"), Destaque = Hex("#183e60"), Destaque2 = Hex("#1f4e79"),
             Ok = Hex("#21734a"), OkFundo = Hex("#e6f3ea"), Aviso = Hex("#9a6400"), AvisoFundo = Hex("#fbf0d9"),
-            Ruim = Hex("#a3302a"), RuimFundo = Hex("#f8e3e0"), Conferido = Hex("#2b6a7e"), ConferidoFundo = Hex("#e3eff2"),
+            Ruim = Hex("#a3302a"), RuimFundo = Hex("#f8e3e0"), Conferido = Hex("#1f4e79"), ConferidoFundo = Hex("#e6eef6"),
             Marca = Hex("#ffe58a");
 
         public static Color Hex(string h) => ColorTranslator.FromHtml(h);
 
-        public static readonly Color Neutro = Hex("#7a8487"), NeutroFundo = Hex("#eceae4");
+        public static readonly Color Neutro = Hex("#7a7a7a"), NeutroFundo = Hex("#efefef");
+        public static readonly Color BordaControle = Hex("#d1d1d1"), SobreBotao = Hex("#f3f6fa"), PressionadoBotao = Hex("#e6edf5");
+        public const int Raio = 8; // cantos arredondados dos cartões, como na outra aba
+
+        public static GraphicsPath Arredondado(RectangleF r, float raio)
+        {
+            var p = new GraphicsPath(); float d = Math.Min(raio * 2, Math.Min(r.Width, r.Height));
+            if (d <= 0) { p.AddRectangle(r); return p; }
+            p.AddArc(r.X, r.Y, d, d, 180, 90); p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure(); return p;
+        }
+
+        // Pinta o fundo do controle pai (os cantos fora do arredondado)
+        public static void FundoDoPai(Control c, Graphics g)
+        {
+            Color cor = Fundo;
+            for (var p = c.Parent; p != null; p = p.Parent) if (p.BackColor.A == 255) { cor = p.BackColor; break; }
+            g.Clear(cor);
+        }
 
         public static Color DoStatus(string st) => st == "ok" || st == "sim" ? Ok : st == "confirmed" ? Conferido : st == "missing" ? Ruim : st == "na" ? Neutro : Aviso;
         public static Color FundoDoStatus(string st) => st == "ok" || st == "sim" ? OkFundo : st == "confirmed" ? ConferidoFundo : st == "missing" ? RuimFundo : st == "na" ? NeutroFundo : AvisoFundo;
@@ -98,12 +118,22 @@ namespace ConferenciaMandado
             if (Height != h) Height = h;
         }
 
-        protected override void OnPaint(PaintEventArgs e)
+        protected override void OnPaintBackground(PaintEventArgs e)
         {
-            base.OnPaint(e);
             var g = e.Graphics;
-            using (var p = new Pen(Borda)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
-            if (!Faixa.IsEmpty) using (var b = new SolidBrush(Faixa)) g.FillRectangle(b, 0, 0, Escala.D(5), Height);
+            Cores.FundoDoPai(this, g);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var caminho = Cores.Arredondado(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Escala.D(Cores.Raio)))
+            {
+                using (var b = new SolidBrush(BackColor)) g.FillPath(b, caminho);
+                if (!Faixa.IsEmpty)
+                {
+                    var clip = g.Clip; g.SetClip(caminho);
+                    using (var b = new SolidBrush(Faixa)) g.FillRectangle(b, 0, 0, Escala.D(5), Height);
+                    g.Clip = clip;
+                }
+                using (var p = new Pen(Borda)) g.DrawPath(p, caminho);
+            }
         }
 
         protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
@@ -251,13 +281,19 @@ namespace ConferenciaMandado
     class ZonaSoltar : Panel
     {
         public bool Sobre;
-        public ZonaSoltar() { DoubleBuffered = true; BackColor = Cores.Papel; Cursor = Cursors.Hand; }
+        public ZonaSoltar() { DoubleBuffered = true; BackColor = Cores.Suave; Cursor = Cursors.Hand; }
+        protected override void OnPaintBackground(PaintEventArgs e) => Cores.FundoDoPai(this, e.Graphics);
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
             var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (var p = new Pen(Sobre ? Cores.Destaque : Cores.Hex("#c5bba7"), Escala.D(2)) { DashStyle = DashStyle.Dash })
-                g.DrawRectangle(p, Escala.D(2), Escala.D(2), Width - Escala.D(5), Height - Escala.D(5));
+            var r = new RectangleF(Escala.D(1), Escala.D(1), Width - Escala.D(3), Height - Escala.D(3));
+            using (var caminho = Cores.Arredondado(r, Escala.D(Cores.Raio)))
+            {
+                using (var b = new SolidBrush(Sobre ? Cores.PressionadoBotao : BackColor)) g.FillPath(b, caminho);
+                using (var p = new Pen(Sobre ? Cores.Destaque2 : Cores.BordaControle, Escala.D(Sobre ? 2 : 1)) { DashStyle = DashStyle.Dash })
+                    g.DrawPath(p, caminho);
+            }
             // ícone de documento
             int iw = Escala.D(44), ih = Escala.D(54), x = (Width - iw) / 2, y = Escala.D(30);
             using (var p = new Pen(Cores.Destaque, Escala.D(3)) { LineJoin = LineJoin.Round })
@@ -270,25 +306,59 @@ namespace ConferenciaMandado
         }
     }
 
+    // Botão com cantos arredondados, nas mesmas cores dos botões da outra aba
     class Botao : Button
     {
+        readonly bool principal;
+        bool sobre, pressionado;
+
         public Botao(string texto, bool principal = false)
         {
+            this.principal = principal;
             Text = texto; FlatStyle = FlatStyle.Flat; AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            Padding = new Padding(Escala.D(10), Escala.D(5), Escala.D(10), Escala.D(5));
+            Padding = new Padding(Escala.D(12), Escala.D(6), Escala.D(12), Escala.D(6));
             Margin = new Padding(0, 0, Escala.D(8), 0);
             Cursor = Cursors.Hand; UseVisualStyleBackColor = false;
             Font = new Font("Segoe UI", 10f, principal ? FontStyle.Bold : FontStyle.Regular);
-            if (principal)
+            FlatAppearance.BorderSize = 0;
+            BackColor = principal ? Cores.Destaque : Cores.Papel;
+            ForeColor = principal ? Color.White : Cores.Tinta;
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint, true);
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { sobre = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { sobre = pressionado = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { pressionado = true; Invalidate(); base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e) { pressionado = false; Invalidate(); base.OnMouseUp(e); }
+        protected override void OnEnabledChanged(EventArgs e) { Invalidate(); base.OnEnabledChanged(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            Cores.FundoDoPai(this, g);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color fundo, borda, texto;
+            if (!Enabled) { fundo = Cores.Hex("#f5f5f5"); borda = Cores.Hex("#e5e5e5"); texto = Cores.Hex("#a0a0a0"); }
+            else if (principal)
             {
-                BackColor = Cores.Destaque; ForeColor = Color.White; FlatAppearance.BorderColor = Cores.Destaque;
-                FlatAppearance.MouseOverBackColor = Cores.Destaque2; FlatAppearance.MouseDownBackColor = Cores.Tinta;
+                fundo = pressionado ? Cores.Tinta : sobre ? Cores.Destaque2 : Cores.Destaque;
+                borda = fundo; texto = Color.White;
             }
             else
             {
-                BackColor = Cores.Papel; ForeColor = Cores.Destaque; FlatAppearance.BorderColor = Cores.Hex("#c5bba7");
-                FlatAppearance.MouseOverBackColor = Cores.Hex("#eef3f4"); FlatAppearance.MouseDownBackColor = Cores.Hex("#dde8eb");
+                fundo = pressionado ? Cores.PressionadoBotao : sobre ? Cores.SobreBotao : Cores.Papel;
+                borda = Cores.BordaControle; texto = Cores.Tinta;
             }
+            using (var caminho = Cores.Arredondado(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), Escala.D(4)))
+            {
+                using (var b = new SolidBrush(fundo)) g.FillPath(b, caminho);
+                using (var p = new Pen(borda)) g.DrawPath(p, caminho);
+            }
+            TextRenderer.DrawText(g, Text, Font, ClientRectangle, texto,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+            if (Focused && ShowFocusCues)
+                using (var p = new Pen(Cores.Destaque2) { DashStyle = DashStyle.Dot })
+                    g.DrawRectangle(p, Escala.D(3), Escala.D(3), Width - Escala.D(7), Height - Escala.D(7));
         }
     }
 }

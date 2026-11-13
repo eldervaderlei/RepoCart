@@ -7,7 +7,7 @@ namespace CertidaoInteiroTeor.App;
 /// <summary>Verificação rápida do executável publicado (usada no CI). Retorna 0 se tudo funcionar.</summary>
 internal static class SelfTest
 {
-    public static int Executar()
+    public static int Executar(string? pdf = null)
     {
         try
         {
@@ -31,6 +31,17 @@ internal static class SelfTest
             var conf = ConferenciaMandado.Motor.Analisar("divorcio",
                 "MANDADO DE AVERBAÇÃO. A presente sentença servirá como mandado. Transitou em julgado em 10/01/2025.");
             if (conf.Itens.Count != 4) return 5;
+
+            // PDF na Certidão de Inteiro Teor: cada página vira imagem e passa pelo tratamento das fotos
+            if (pdf is not null)
+            {
+                var pasta = Path.Combine(Path.GetTempPath(), "CartorioSuite-autoteste");
+                var paginas = Task.Run(() => Services.PdfParaImagens.RenderizarAsync(pdf, pasta)).GetAwaiter().GetResult();
+                if (paginas.Count == 0) return 6;
+                var primeira = new ImagePreprocessor().Preparar(paginas[0], 3200);
+                if (primeira.Largura < 1000) return 7;
+                Directory.Delete(pasta, true);
+            }
             return 0;
         }
         catch (Exception ex)

@@ -29,7 +29,8 @@ public partial class App : Application
         // Modo de verificação usado no CI: testa imagem, OCR, docx e sai.
         if (e.Args.Contains("--selftest", StringComparer.OrdinalIgnoreCase))
         {
-            Shutdown(SelfTest.Executar());
+            var k = Array.FindIndex(e.Args, a => a.Equals("--selftest", StringComparison.OrdinalIgnoreCase));
+            Shutdown(SelfTest.Executar(k + 1 < e.Args.Length ? e.Args[k + 1] : null));
             return;
         }
 

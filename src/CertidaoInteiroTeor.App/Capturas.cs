@@ -25,6 +25,13 @@ internal static class Capturas
             janela.WindowState = WindowState.Normal;
             janela.Width = 1366;
             janela.Height = 768;
+            janela.Left = 0;
+            janela.Top = 0;
+            janela.Topmost = true;
+            await Esperar(2500);
+            // A Conferência de Mandados é Windows Forms: só aparece numa cópia da tela de verdade.
+            SalvarTela(janela, Path.Combine(pasta, "00-conferencia.png"));
+            janela.Abas.SelectedItem = janela.AbaInteiroTeor; // as próximas capturas são da Certidão
             await Esperar(1500);
             Salvar(janela, Path.Combine(pasta, "01-inicio.png"));
 
@@ -68,6 +75,15 @@ internal static class Capturas
             await Esperar(800);
             Salvar(cfg, Path.Combine(pasta, "08-configuracoes-chatgpt.png"));
             cfg.Close();
+
+            // PDF na Certidão de Inteiro Teor (amostra fictícia do repositório)
+            var pdf = Path.GetFullPath(Path.Combine("tests", "ConferenciaMandado", "amostras", "mandado-escaneado.pdf"));
+            if (File.Exists(pdf))
+            {
+                await vm.AdicionarArquivosAsync([pdf]);
+                await Esperar(1500);
+                Salvar(janela, Path.Combine(pasta, "09-pdf-na-certidao.png"));
+            }
         }
         catch (Exception ex)
         {
@@ -81,6 +97,18 @@ internal static class Capturas
     {
         await Task.Delay(ms);
         await Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+    }
+
+    private static void SalvarTela(Window janela, string arquivo)
+    {
+        janela.Activate();
+        var dpi = VisualTreeHelper.GetDpi(janela);
+        int x = (int)(janela.Left * dpi.DpiScaleX), y = (int)(janela.Top * dpi.DpiScaleY);
+        int w = (int)(janela.ActualWidth * dpi.DpiScaleX), h = (int)(janela.ActualHeight * dpi.DpiScaleY);
+        using var bmp = new System.Drawing.Bitmap(w, h);
+        using (var g = System.Drawing.Graphics.FromImage(bmp))
+            g.CopyFromScreen(x, y, 0, 0, new System.Drawing.Size(w, h));
+        bmp.Save(arquivo, System.Drawing.Imaging.ImageFormat.Png);
     }
 
     private static void Salvar(Window janela, string arquivo)

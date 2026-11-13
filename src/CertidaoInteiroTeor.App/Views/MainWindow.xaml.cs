@@ -22,6 +22,8 @@ public partial class MainWindow : FluentWindow, IDialogos
         ViewModel = new MainViewModel(configService, config, this);
         DataContext = ViewModel;
         Closed += (_, _) => ViewModel.Dispose();
+        // A Conferência de Mandados é a primeira aba: já abre nela.
+        Loaded += (_, _) => AtualizarAba();
     }
 
     public MainViewModel ViewModel { get; }
@@ -39,7 +41,11 @@ public partial class MainWindow : FluentWindow, IDialogos
 
     private void AoTrocarAba(object sender, SelectionChangedEventArgs e)
     {
-        if (!ReferenceEquals(e.OriginalSource, Abas)) return;
+        if (ReferenceEquals(e.OriginalSource, Abas) && IsLoaded) AtualizarAba();
+    }
+
+    private void AtualizarAba()
+    {
         var conferencia = Abas.SelectedItem == AbaConferencia;
         // O motor de leitura e as Configurações são da Certidão de Inteiro Teor
         FerramentasInteiroTeor.Visibility = conferencia ? Visibility.Collapsed : Visibility.Visible;
@@ -101,8 +107,8 @@ public partial class MainWindow : FluentWindow, IDialogos
     {
         var dlg = new OpenFileDialog
         {
-            Title = "Selecione as fotos da página do livro",
-            Filter = "Fotos (*.jpg;*.jpeg;*.png;*.heic;*.heif)|*.jpg;*.jpeg;*.png;*.heic;*.heif|Todos os arquivos (*.*)|*.*",
+            Title = "Selecione as fotos ou o PDF da página do livro",
+            Filter = "Fotos e PDF (*.jpg;*.jpeg;*.png;*.heic;*.heif;*.pdf)|*.jpg;*.jpeg;*.png;*.heic;*.heif;*.pdf|PDF (*.pdf)|*.pdf|Todos os arquivos (*.*)|*.*",
             Multiselect = true,
         };
         return dlg.ShowDialog(this) == true ? dlg.FileNames : [];

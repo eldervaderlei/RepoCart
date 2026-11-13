@@ -49,7 +49,7 @@ namespace ConferenciaMandado
             KeyPreview = true;
             tipo = LerTipoSalvo();
 
-            var cab = new Cabecalho { Dock = DockStyle.Top, Height = Escala.D(84) };
+            var cab = new Cabecalho { Dock = DockStyle.Top, Height = Escala.D(60) };
             barra.Height = Escala.D(52);
             barra.Padding = new Padding(Escala.D(24), Escala.D(10), Escala.D(24), 0);
             bAdicionar = new Botao("Adicionar arquivos…", true);
@@ -852,15 +852,14 @@ namespace ConferenciaMandado
         {
             var g = e.Graphics;
             int x = Escala.D(24);
-            using (var f1 = new Font("Segoe UI", 8.5f, FontStyle.Bold))
-                TextRenderer.DrawText(g, "REGISTRO CIVIL DAS PESSOAS NATURAIS  ·  BETIM/MG", f1, new Point(x, Escala.D(16)), Cores.Apagado);
-            using (var f2 = new Font("Segoe UI Semibold", 19f))
-                TextRenderer.DrawText(g, "Conferência de Mandados e Sentenças", f2, new Point(x - Escala.D(2), Escala.D(34)), Cores.Tinta);
+            // Título no mesmo estilo dos títulos de cartão da aba "Certidão de Inteiro Teor"
+            using (var f2 = new Font("Segoe UI Semibold", 15f))
+                TextRenderer.DrawText(g, "Conferência de Mandados e Sentenças", f2, new Point(x - Escala.D(1), Escala.D(14)), Cores.Tinta);
             string s = "✔  Funciona sem internet";
             using (var f3 = new Font("Segoe UI", 9.5f))
             {
                 var tam = TextRenderer.MeasureText(s, f3);
-                var r = new Rectangle(Width - x - tam.Width - Escala.D(24), Escala.D(38), tam.Width + Escala.D(24), tam.Height + Escala.D(10));
+                var r = new Rectangle(Width - x - tam.Width - Escala.D(24), Escala.D(14), tam.Width + Escala.D(24), tam.Height + Escala.D(10));
                 if (r.Left > Escala.D(560))
                 {
                     g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -868,7 +867,7 @@ namespace ConferenciaMandado
                     TextRenderer.DrawText(g, s, f3, r, Cores.Ok, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 }
             }
-            using (var p = new Pen(Cores.Tinta, Escala.D(2))) g.DrawLine(p, x, Height - Escala.D(2), Width - x, Height - Escala.D(2));
+            using (var p = new Pen(Cores.Linha)) g.DrawLine(p, x, Height - 1, Width - x, Height - 1);
         }
         protected override void OnResize(EventArgs e) { base.OnResize(e); Invalidate(); }
 

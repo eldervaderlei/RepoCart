@@ -143,26 +143,53 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var lista = caminhos.ToList();
         if (lista.Count == 0 || Ocupado) return;
 
-        var ignorados = lista.Where(c => !ImagePreprocessor.ExtensaoSuportada(c)).Select(Path.GetFileName).ToList();
+        var ignorados = lista.Where(c => !ImagePreprocessor.ExtensaoSuportada(c) && !Services.PdfParaImagens.EhPdf(c))
+                             .Select(Path.GetFileName).ToList();
         var erros = new List<string>();
         var pequenas = new List<string>();
+        // Páginas de PDF viram imagens temporárias; a pasta é apagada logo depois (podem ter dados pessoais).
+        var pastaPdf = Path.Combine(Path.GetTempPath(), "CartorioSuite", Guid.NewGuid().ToString("N"));
         Ocupado = true;
         try
         {
-            foreach (var caminho in lista.Where(ImagePreprocessor.ExtensaoSuportada))
+            foreach (var arquivo in lista)
             {
-                Status = $"Abrindo {Path.GetFileName(caminho)}…";
-                try
+                IReadOnlyList<string> imagens;
+                var ehPdf = Services.PdfParaImagens.EhPdf(arquivo);
+                if (ehPdf)
                 {
-                    var lado = _config.LadoMaximoImagem;
-                    var preparada = await Task.Run(() => _imagens.Preparar(caminho, lado));
-                    AdicionarImagem(preparada);
-                    if (Math.Max(preparada.Largura, preparada.Altura) < 2500) pequenas.Add(preparada.NomeOriginal);
+                    Status = $"Abrindo o PDF {Path.GetFileName(arquivo)}…";
+                    try
+                    {
+                        var progresso = new Progress<(int Pagina, int Total)>(p =>
+                            Status = $"Abrindo {Path.GetFileName(arquivo)}: página {p.Pagina} de {p.Total}…");
+                        imagens = await Services.PdfParaImagens.RenderizarAsync(arquivo, pastaPdf, progresso);
+                        if (imagens.Count == 0) erros.Add($"O PDF \"{Path.GetFileName(arquivo)}\" não tem páginas.");
+                    }
+                    catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+                    {
+                        erros.Add(ex.Message);
+                        continue;
+                    }
                 }
-                catch (CertidaoException ex) { erros.Add(ex.Message); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                else if (ImagePreprocessor.ExtensaoSuportada(arquivo)) imagens = [arquivo];
+                else continue;
+
+                foreach (var caminho in imagens)
                 {
-                    erros.Add($"Não foi possível abrir \"{Path.GetFileName(caminho)}\": {ex.Message}");
+                    Status = $"Abrindo {Path.GetFileName(caminho)}…";
+                    try
+                    {
+                        var lado = _config.LadoMaximoImagem;
+                        var preparada = await Task.Run(() => _imagens.Preparar(caminho, lado));
+                        AdicionarImagem(preparada);
+                        if (!ehPdf && Math.Max(preparada.Largura, preparada.Altura) < 2500) pequenas.Add(preparada.NomeOriginal);
+                    }
+                    catch (CertidaoException ex) { erros.Add(ex.Message); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        erros.Add($"Não foi possível abrir \"{Path.GetFileName(caminho)}\": {ex.Message}");
+                    }
                 }
             }
         }
@@ -170,6 +197,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             Status = string.Empty;
             Ocupado = false;
+            try { if (Directory.Exists(pastaPdf)) Directory.Delete(pastaPdf, true); } catch { /* o Windows limpa a pasta temporária depois */ }
         }
 
         if (ignorados.Count > 0) erros.Add("Formato não suportado: " + string.Join(", ", ignorados));
@@ -178,7 +206,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                       "Use a foto ORIGINAL da câmera: o WhatsApp reduz e comprime as fotos. Passe pelo cabo USB, Google Fotos/Drive, " +
                       "e-mail, ou no WhatsApp envie como \"Documento\" (não como foto).");
         if (erros.Count > 0)
-            await _dialogos.ErroAsync(pequenas.Count == erros.Count ? "Atenção à qualidade da foto" : "Algumas fotos não foram abertas", string.Join("\n\n", erros));
+            await _dialogos.ErroAsync(pequenas.Count == erros.Count ? "Atenção à qualidade da foto" : "Alguns arquivos não foram abertos", string.Join("\n\n", erros));
     }
 
     public void AdicionarImagem(PreparedImage imagem)
