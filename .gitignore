@@ -1,0 +1,16 @@
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
+.vscode/
+TestResults/
+# Nunca versionar fotos ou certidões reais
+*.docx
+# exceção: modelos do app, sem dados pessoais (gerados por tests/tools/gerar_modelos.py)
+!src/CertidaoInteiroTeor.Core/Modelos/*.docx
+fotos/
+# Runtime do Visual C++ é copiado pelo CI (não versionar binários da Microsoft)
+src/CertidaoInteiroTeor.Core/Ocr/vcruntime/
+capturas/

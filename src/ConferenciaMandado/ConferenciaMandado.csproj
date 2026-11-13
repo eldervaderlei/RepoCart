@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Conferência de Mandados e Sentenças (antes um .exe separado em .NET Framework 4.8).
+    Agora é uma biblioteca .NET 8 exibida como aba dentro do Cartório Suite.
+    O alvo windows10.0.19041.0 dá acesso ao OCR e à leitura de PDF do próprio Windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>ConferenciaMandado</RootNamespace>
+    <AssemblyName>ConferenciaMandado</AssemblyName>
+    <DebugType>embedded</DebugType>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Jint" Version="4.4.1" />
+    <PackageReference Include="PdfPig" Version="0.1.11" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Engine\*.js" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

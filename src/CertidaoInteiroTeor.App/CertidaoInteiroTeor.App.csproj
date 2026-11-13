@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <!-- A aba "Conferência de Mandados" é feita em Windows Forms e exibida dentro da janela WPF -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Permite compilar (não executar) em Linux/macOS, p.ex. no CI -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+
+    <AssemblyName>CartorioSuite</AssemblyName>
+    <RootNamespace>CertidaoInteiroTeor.App</RootNamespace>
+    <Product>Cartório Suite</Product>
+    <Company>Cartório de Registro Civil das Pessoas Naturais de Betim/MG</Company>
+    <Version>2.0.0</Version>
+    <ApplicationIcon>..\ConferenciaMandado\app.ico</ApplicationIcon>
+    <NeutralLanguage>pt-BR</NeutralLanguage>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+
+    <!-- Publicação: .exe único, self-contained, sem exigir .NET instalado -->
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Página fictícia usada no autoteste e nas capturas de tela do CI -->
+    <EmbeddedResource Include="Recursos\demo_pagina.jpg" LogicalName="demo.pagina.jpg" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CertidaoInteiroTeor.Core\CertidaoInteiroTeor.Core.csproj" />
+    <ProjectReference Include="..\ConferenciaMandado\ConferenciaMandado.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Evita conflito de nomes (Application, Point, Brush…) entre WPF e Windows Forms -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+
+</Project>

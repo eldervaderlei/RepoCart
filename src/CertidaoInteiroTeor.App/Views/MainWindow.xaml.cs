@@ -1,0 +1,134 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using CertidaoInteiroTeor.App.ViewModels;
+using CertidaoInteiroTeor.Core.Models;
+using CertidaoInteiroTeor.Core.Services;
+using Microsoft.Win32;
+using Wpf.Ui.Controls;
+using MessageBox = Wpf.Ui.Controls.MessageBox;
+using MessageBoxResult = Wpf.Ui.Controls.MessageBoxResult;
+
+namespace CertidaoInteiroTeor.App.Views;
+
+public partial class MainWindow : FluentWindow, IDialogos
+{
+    private readonly ConfigService _configService;
+
+    public MainWindow(ConfigService configService, AppConfig config)
+    {
+        InitializeComponent();
+        _configService = configService;
+        ViewModel = new MainViewModel(configService, config, this);
+        DataContext = ViewModel;
+        Closed += (_, _) => ViewModel.Dispose();
+    }
+
+    public MainViewModel ViewModel { get; }
+
+    private ConferenciaMandado.JanelaPrincipal? _conferencia;
+
+    /// <summary>Mostra a aba de Conferência de Mandados, criando-a na primeira vez.</summary>
+    public ConferenciaMandado.JanelaPrincipal MostrarConferencia()
+    {
+        Abas.SelectedItem = AbaConferencia;
+        if (_conferencia is null)
+            HospedeConferencia.Child = ConferenciaMandado.PainelEmbutido.Criar(out _conferencia);
+        return _conferencia;
+    }
+
+    private void AoTrocarAba(object sender, SelectionChangedEventArgs e)
+    {
+        if (!ReferenceEquals(e.OriginalSource, Abas)) return;
+        var conferencia = Abas.SelectedItem == AbaConferencia;
+        // O motor de leitura e as Configurações são da Certidão de Inteiro Teor
+        FerramentasInteiroTeor.Visibility = conferencia ? Visibility.Collapsed : Visibility.Visible;
+        if (conferencia) MostrarConferencia();
+    }
+
+    private void AoArrastarSobre(object sender, DragEventArgs e)
+    {
+        if (Abas.SelectedItem != AbaInteiroTeor) { e.Effects = DragDropEffects.None; e.Handled = true; return; }
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) && ViewModel.Livre ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void AoSoltarArquivos(object sender, DragEventArgs e)
+    {
+        if (Abas.SelectedItem == AbaInteiroTeor && e.Data.GetData(DataFormats.FileDrop) is string[] arquivos)
+            await ViewModel.AdicionarArquivosAsync(arquivos.OrderBy(a => a, StringComparer.CurrentCultureIgnoreCase));
+    }
+
+    private void AoClicarZonaSoltar(object sender, MouseButtonEventArgs e)
+    {
+        if (ViewModel.AdicionarFotosCommand.CanExecute(null)) ViewModel.AdicionarFotosCommand.Execute(null);
+    }
+
+    public async Task<bool> ConfirmarAsync(string titulo, string mensagem, string botaoSim = "Continuar")
+    {
+        var caixa = new MessageBox
+        {
+            Owner = this,
+            Title = titulo,
+            Content = mensagem,
+            PrimaryButtonText = botaoSim,
+            PrimaryButtonAppearance = ControlAppearance.Primary,
+            CloseButtonText = "Cancelar",
+        };
+        return await caixa.ShowDialogAsync() == MessageBoxResult.Primary;
+    }
+
+    public async Task ErroAsync(string titulo, string mensagem)
+    {
+        var caixa = new MessageBox { Owner = this, Title = titulo, Content = mensagem, CloseButtonText = "OK" };
+        await caixa.ShowDialogAsync();
+    }
+
+    public void Notificar(string mensagem, bool sucesso = true)
+    {
+        var aviso = new Snackbar(Avisos)
+        {
+            Title = sucesso ? "Pronto" : "Aviso",
+            Content = mensagem,
+            Appearance = sucesso ? ControlAppearance.Success : ControlAppearance.Caution,
+            Icon = new SymbolIcon(sucesso ? SymbolRegular.CheckmarkCircle24 : SymbolRegular.Warning24),
+            Timeout = TimeSpan.FromSeconds(4),
+        };
+        aviso.Show();
+    }
+
+    public IReadOnlyList<string> EscolherFotos()
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Selecione as fotos da página do livro",
+            Filter = "Fotos (*.jpg;*.jpeg;*.png;*.heic;*.heif)|*.jpg;*.jpeg;*.png;*.heic;*.heif|Todos os arquivos (*.*)|*.*",
+            Multiselect = true,
+        };
+        return dlg.ShowDialog(this) == true ? dlg.FileNames : [];
+    }
+
+    public string? EscolherDestinoDocx(string nomeSugerido)
+    {
+        var dlg = new SaveFileDialog
+        {
+            Title = "Exportar certidão",
+            Filter = "Documento do Word (*.docx)|*.docx",
+            FileName = nomeSugerido,
+            AddExtension = true,
+            DefaultExt = ".docx",
+            OverwritePrompt = true,
+        };
+        return dlg.ShowDialog(this) == true ? dlg.FileName : null;
+    }
+
+    public DadosCertidao? PedirDadosCertidao(DadosCertidao sugestao)
+    {
+        var janela = new DadosCertidaoWindow(sugestao) { Owner = this };
+        return janela.ShowDialog() == true ? janela.Resultado : null;
+    }
+
+    public bool AbrirConfiguracoes() => new SettingsWindow(_configService) { Owner = this }.ShowDialog() == true;
+
+    public void CopiarParaAreaDeTransferencia(string texto) => Clipboard.SetText(texto);
+}

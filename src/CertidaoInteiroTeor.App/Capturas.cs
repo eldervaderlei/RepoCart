@@ -1,0 +1,108 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using CertidaoInteiroTeor.App.ViewModels;
+using CertidaoInteiroTeor.App.Views;
+using CertidaoInteiroTeor.Core.Models;
+using CertidaoInteiroTeor.Core.Services;
+
+namespace CertidaoInteiroTeor.App;
+
+/// <summary>
+/// "--screenshot pasta": abre o programa com a página de demonstração (fictícia), lê o texto e
+/// salva imagens das telas. Serve para revisar o visual no CI do GitHub.
+/// </summary>
+internal static class Capturas
+{
+    public static async Task GerarAsync(MainWindow janela, ConfigService config, string pasta)
+    {
+        var codigo = 0;
+        try
+        {
+            Directory.CreateDirectory(pasta);
+            janela.WindowState = WindowState.Normal;
+            janela.Width = 1366;
+            janela.Height = 768;
+            await Esperar(1500);
+            Salvar(janela, Path.Combine(pasta, "01-inicio.png"));
+
+            var vm = janela.ViewModel;
+            vm.AdicionarImagem(new ImagePreprocessor().Preparar(Recursos.PaginaDemo(), "pagina_demo.jpg", 3200));
+            await Esperar(1200);
+            Salvar(janela, Path.Combine(pasta, "02-foto.png"));
+
+            var img = vm.PaginaSelecionada!.Imagem;
+            vm.SelecionandoArea = true;
+            vm.PaginaSelecionada.Areas.Add(new AreaSelecionada(new Retangulo(img.Largura * 11 / 100, img.Altura * 15 / 100, img.Largura * 70 / 100, img.Altura * 52 / 100)));
+            await Esperar(800);
+            Salvar(janela, Path.Combine(pasta, "03-area.png"));
+            vm.PaginaSelecionada.Areas.Clear();
+            vm.SelecionandoArea = false;
+
+            await vm.LerAsync();
+            await Esperar(1500);
+            Salvar(janela, Path.Combine(pasta, "04-texto.png"));
+            File.WriteAllText(Path.Combine(pasta, "04-texto.txt"), vm.Texto);
+
+            var dados = new DadosCertidaoWindow(new DadosCertidao(TipoCertidao.Casamento,
+                [new PessoaCertidao("João Exemplo da Silva", "12345678909")],
+                "123456 01 55 2011 2 00152 087 0045678 07", DateTime.Today, vm.Texto)) { Owner = janela };
+            dados.Show();
+            await Esperar(1200);
+            Salvar(dados, Path.Combine(pasta, "05-dados-certidao.png"));
+            dados.Close();
+            DocxExporter.Exportar(Path.Combine(pasta, "certidao_demo.docx"), new DadosCertidao(TipoCertidao.Casamento,
+                [new PessoaCertidao("João Exemplo da Silva", "12345678909"), new PessoaCertidao("Maria Exemplo", "")],
+                "123456 01 55 2011 2 00152 087 0045678 07", DateTime.Today, vm.Texto));
+
+            var cfg = new SettingsWindow(config) { Owner = janela };
+            cfg.Show();
+            await Esperar(1200);
+            Salvar(cfg, Path.Combine(pasta, "06-configuracoes.png"));
+            cfg.MotorGemini.IsChecked = true;
+            await Esperar(800);
+            Salvar(cfg, Path.Combine(pasta, "07-configuracoes-gemini.png"));
+            cfg.MotorChatGpt.IsChecked = true;
+            await Esperar(800);
+            Salvar(cfg, Path.Combine(pasta, "08-configuracoes-chatgpt.png"));
+            cfg.Close();
+        }
+        catch (Exception ex)
+        {
+            File.WriteAllText(Path.Combine(pasta, "erro.txt"), ex.ToString());
+            codigo = 1;
+        }
+        Application.Current.Shutdown(codigo);
+    }
+
+    private static async Task Esperar(int ms)
+    {
+        await Task.Delay(ms);
+        await Application.Current.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+    }
+
+    private static void Salvar(Window janela, string arquivo)
+    {
+        var elemento = (FrameworkElement)janela.Content;
+        var largura = (int)Math.Ceiling(elemento.ActualWidth);
+        var altura = (int)Math.Ceiling(elemento.ActualHeight);
+        var dpi = VisualTreeHelper.GetDpi(janela);
+
+        var rtb = new RenderTargetBitmap((int)(largura * dpi.DpiScaleX), (int)(altura * dpi.DpiScaleY),
+            96 * dpi.DpiScaleX, 96 * dpi.DpiScaleY, PixelFormats.Pbgra32);
+        var fundo = new DrawingVisual();
+        using (var dc = fundo.RenderOpen())
+        {
+            dc.DrawRectangle(janela.Background ?? Brushes.White, null, new Rect(0, 0, largura, altura));
+            dc.DrawRectangle(new VisualBrush(elemento), null, new Rect(0, 0, largura, altura));
+        }
+        rtb.Render(fundo);
+
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(rtb));
+        using var f = File.Create(arquivo);
+        png.Save(f);
+    }
+}

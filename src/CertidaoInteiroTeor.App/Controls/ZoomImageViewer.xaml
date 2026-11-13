@@ -1,0 +1,50 @@
+<UserControl x:Class="CertidaoInteiroTeor.App.Controls.ZoomImageViewer"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <Grid ClipToBounds="True">
+        <ScrollViewer x:Name="Rolagem"
+                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                      Background="#F0F2F5" Focusable="False"
+                      PreviewMouseWheel="AoRolarMouse"
+                      PreviewMouseLeftButtonDown="AoPressionarMouse"
+                      PreviewMouseMove="AoMoverMouse"
+                      PreviewMouseLeftButtonUp="AoSoltarMouse"
+                      SizeChanged="AoMudarTamanho">
+            <Grid x:Name="Conteudo" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12">
+                <Grid.LayoutTransform>
+                    <ScaleTransform x:Name="Escala" ScaleX="1" ScaleY="1" />
+                </Grid.LayoutTransform>
+                <Border x:Name="Sombra" Background="White">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.25" />
+                    </Border.Effect>
+                    <Image x:Name="Imagem" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                </Border>
+                <Canvas x:Name="CamadaAreas" Background="Transparent" />
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Controles de zoom -->
+        <Border HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                CornerRadius="6" Padding="2"
+                Visibility="{Binding Source, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource NuloParaOculto}}">
+            <StackPanel Orientation="Horizontal">
+                <ui:Button Appearance="Transparent" Padding="6" Icon="{ui:SymbolIcon ZoomOut24}" ToolTip="Diminuir (Ctrl + roda do mouse)" Click="AoDiminuir" />
+                <TextBlock x:Name="Percentual" Text="100%" VerticalAlignment="Center" Width="44" TextAlignment="Center"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <ui:Button Appearance="Transparent" Padding="6" Icon="{ui:SymbolIcon ZoomIn24}" ToolTip="Aumentar (Ctrl + roda do mouse)" Click="AoAumentar" />
+                <ui:Button Appearance="Transparent" Padding="6" Icon="{ui:SymbolIcon ZoomFit24}" ToolTip="Ajustar à janela (duplo clique)" Click="AoAjustar" />
+            </StackPanel>
+        </Border>
+
+        <!-- Dica do modo de seleção -->
+        <Border x:Name="DicaSelecao" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="12"
+                Background="{DynamicResource AccentFillColorDefaultBrush}" CornerRadius="6" Padding="12,6" Visibility="Collapsed"
+                IsHitTestVisible="False">
+            <TextBlock Foreground="White" Text="Arraste sobre a foto para marcar a área do termo. Marque outras áreas para averbações. Clique com o botão direito numa área para apagá-la." TextWrapping="Wrap" MaxWidth="520" />
+        </Border>
+    </Grid>
+</UserControl>

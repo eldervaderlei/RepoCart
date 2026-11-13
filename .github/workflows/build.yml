@@ -1,0 +1,100 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # necessário para anexar o .exe à Release quando houver tag v*
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Testes (Certidão de Inteiro Teor)
+        run: dotnet test tests/CertidaoInteiroTeor.Tests -c Release
+
+      - name: Testes (Conferência de Mandados — amostras)
+        shell: pwsh
+        run: |
+          dotnet run -c Release --project tests/ConferenciaMandado/Harness -- `
+            tests/ConferenciaMandado/amostras/1-completo.txt `
+            tests/ConferenciaMandado/amostras/2-sem-transito.txt `
+            tests/ConferenciaMandado/amostras/3-nada.txt | Tee-Object saida.txt
+          if (-not (Select-String -Path saida.txt -Pattern '^transito\|ok\|' -Quiet)) { throw "Conferência: resultado inesperado" }
+
+      # O OCR (Tesseract) usa o runtime do Visual C++. Embutimos as DLLs no .exe para que
+      # o programa funcione mesmo em máquinas sem o "VC++ Redistributable" instalado.
+      - name: Embutir runtime do Visual C++
+        shell: pwsh
+        run: |
+          $destino = "src/CertidaoInteiroTeor.Core/Ocr/vcruntime"
+          New-Item -ItemType Directory -Force $destino | Out-Null
+          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$env:SystemRoot\System32\$dll" $destino
+          }
+          Get-ChildItem $destino
+
+      - name: Publicar .exe único (self-contained, win-x64)
+        run: >
+          dotnet publish src/CertidaoInteiroTeor.App/CertidaoInteiroTeor.App.csproj
+          -c Release -r win-x64 --self-contained
+          -p:PublishSingleFile=true
+          -o publish
+
+      - name: Autoteste do executável (imagem, OCR, docx, conferência)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish/CartorioSuite.exe -ArgumentList '--selftest' -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Autoteste travou" }
+          if ($p.ExitCode -ne 0) { throw "Autoteste falhou com código $($p.ExitCode)" }
+          Write-Host "Autoteste OK"
+
+      - name: Capturas de tela
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath publish/CartorioSuite.exe -ArgumentList '--screenshot', "$pwd/capturas" -PassThru
+          if (-not $p.WaitForExit(240000)) { $p.Kill(); Write-Warning "Capturas: tempo esgotado" }
+          Get-ChildItem capturas -ErrorAction SilentlyContinue
+          if (Test-Path capturas/erro.txt) { Get-Content capturas/erro.txt }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CartorioSuite-win-x64
+          path: publish/CartorioSuite.exe
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-de-tela
+          path: capturas/
+          if-no-files-found: ignore
+
+      # Também publica as capturas num branch à parte, para revisão sem baixar artefatos.
+      - name: Publicar capturas no branch capturas-ci
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path capturas)) { exit 0 }
+          Set-Location capturas
+          git init -q -b capturas-ci
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Capturas de tela de $env:GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas-ci
+
+      - name: Anexar à Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: publish/CartorioSuite.exe

@@ -1,0 +1,117 @@
+<ui:FluentWindow x:Class="CertidaoInteiroTeor.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Configurações" Width="760" Height="760" MinHeight="520"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+        Background="{DynamicResource ApplicationBackgroundBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Configurações" ShowMinimize="False" ShowMaximize="False" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,4,20,0">
+            <StackPanel>
+                <Border Style="{StaticResource Cartao}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Leitura do texto" Style="{StaticResource TituloCartao}" />
+                        <TextBlock Text="Quem lê as fotos do livro." Style="{StaticResource TextoSecundario}" Margin="0,2,0,10" />
+                        <RadioButton x:Name="MotorLocal" GroupName="Motor" Checked="AoMudarMotor" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="Neste computador (recomendado)" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource TextoSecundario}" FontSize="12"
+                                           Text="Gratuito, funciona sem internet e nada sai do computador." />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="MotorGemini" GroupName="Motor" Checked="AoMudarMotor" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="Google Gemini (online, grátis)" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource TextoSecundario}" FontSize="12"
+                                           Text="Lê melhor fotos difíceis. Chave gratuita, com limite de leituras por dia. Envia as fotos ao Google." />
+                            </StackPanel>
+                        </RadioButton>
+                        <RadioButton x:Name="MotorChatGpt" GroupName="Motor" Checked="AoMudarMotor">
+                            <StackPanel>
+                                <TextBlock Text="ChatGPT (online, pago)" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource TextoSecundario}" FontSize="12"
+                                           Text="Lê melhor fotos difíceis. Cobra por uso (créditos pré-pagos). Envia as fotos à OpenAI." />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <StackPanel x:Name="PainelOnline" Margin="28,12,0,0">
+                            <ui:InfoBar x:Name="AvisoOnline" Severity="Warning" IsOpen="True" IsClosable="False" Margin="0,0,0,12" />
+
+                            <TextBlock x:Name="RotuloChave" Margin="0,0,0,4" />
+                            <TextBlock x:Name="DicaChave" Style="{StaticResource TextoSecundario}" FontSize="12" Margin="0,0,0,6" />
+                            <TextBlock x:Name="ChaveAtual" FontSize="12" Margin="0,0,0,4" />
+                            <DockPanel>
+                                <ui:Button x:Name="BotaoTestar" DockPanel.Dock="Right" Content="Testar" Margin="8,0,0,0" Click="AoTestarChave"
+                                           ToolTip="Confere a chave e atualiza a lista de modelos (não gasta nada)" />
+                                <ui:Button DockPanel.Dock="Right" Content="Apagar" Margin="8,0,0,0" Appearance="Transparent" Click="AoApagarChave" />
+                                <ui:PasswordBox x:Name="NovaChave" PlaceholderText="Cole aqui a chave (deixe vazio para manter a atual)" />
+                            </DockPanel>
+                            <TextBlock x:Name="ResultadoTeste" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+
+                            <TextBlock Text="Modelo" Margin="0,12,0,4" />
+                            <ComboBox x:Name="ModeloOnline" IsEditable="True" Width="260" HorizontalAlignment="Left" />
+                            <TextBlock x:Name="DicaModelo" Style="{StaticResource TextoSecundario}" FontSize="12" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Cartao}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Texto de abertura" Style="{StaticResource TituloCartao}" />
+                        <TextBlock Text="Primeiro parágrafo da certidão." Style="{StaticResource TextoSecundario}" Margin="0,2,0,8" />
+                        <TextBox x:Name="Abertura" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" VerticalContentAlignment="Top" />
+                        <ui:Button Content="Restaurar padrão" Icon="{ui:SymbolIcon ArrowReset24}" Appearance="Transparent"
+                                   HorizontalAlignment="Right" Margin="0,6,0,0" Click="AoRestaurarAbertura" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Cartao}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Texto de fechamento" Style="{StaticResource TituloCartao}" />
+                        <TextBlock Text="Último parágrafo da certidão." Style="{StaticResource TextoSecundario}" Margin="0,2,0,8" />
+                        <TextBox x:Name="Fechamento" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" VerticalContentAlignment="Top" />
+                        <ui:Button Content="Restaurar padrão" Icon="{ui:SymbolIcon ArrowReset24}" Appearance="Transparent"
+                                   HorizontalAlignment="Right" Margin="0,6,0,0" Click="AoRestaurarFechamento" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Cartao}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Leitura neste computador" Style="{StaticResource TituloCartao}" />
+                        <DockPanel Margin="0,12,0,0">
+                            <TextBlock x:Name="ValorConfianca" DockPanel.Dock="Right" Width="40" TextAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold" />
+                            <StackPanel>
+                                <TextBlock Text="Rigor para marcar [ilegível]" />
+                                <TextBlock Style="{StaticResource TextoSecundario}"
+                                           Text="Palavras lidas com confiança abaixo deste valor viram [ilegível]. Mais alto = marca mais trechos para conferir." />
+                                <Slider x:Name="Confianca" Minimum="0" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,8,0,0"
+                                        ValueChanged="AoMudarConfianca" />
+                            </StackPanel>
+                        </DockPanel>
+                        <ui:ToggleSwitch x:Name="RemoverBarrasPadrao" Margin="0,16,0,0"
+                                         Content="Deixar “Remover barras” ligado ao abrir o programa" />
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="CaminhoConfig" Style="{StaticResource TextoSecundario}" FontSize="12" Margin="4,0,4,12" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <ui:Button Content="Cancelar" Margin="0,0,8,0" Padding="16,8" IsCancel="True" Click="AoCancelar" />
+                <ui:Button Content="Salvar" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Padding="16,8" IsDefault="True" Click="AoSalvar" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>

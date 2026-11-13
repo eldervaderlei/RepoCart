@@ -1,0 +1,474 @@
+using System.Collections.ObjectModel;
+using System.IO;
+using CertidaoInteiroTeor.Core.Errors;
+using CertidaoInteiroTeor.Core.Online;
+using CertidaoInteiroTeor.Core.Models;
+using CertidaoInteiroTeor.Core.Ocr;
+using CertidaoInteiroTeor.Core.Services;
+
+namespace CertidaoInteiroTeor.App.ViewModels;
+
+public sealed class MainViewModel : ObservableObject, IDisposable
+{
+    private readonly ConfigService _configService;
+    private readonly ImagePreprocessor _imagens = new();
+    private readonly LeitorHibrido _ocr = new();
+    private readonly ChatGptService _chatGpt = new();
+    private readonly GeminiService _gemini = new();
+    private readonly IDialogos _dialogos;
+
+    private AppConfig _config;
+    private PaginaViewModel? _paginaSelecionada;
+    private string _texto = string.Empty;
+    private string _livro = string.Empty, _folha = string.Empty, _termo = string.Empty;
+    private string _corpo = string.Empty;
+    private IReadOnlyList<string> _averbacoes = [];
+    private Matricula? _matricula;
+    private DadosCertidao? _ultimosDados;
+    private bool _temLeitura;
+    private string _ultimoTextoGerado = string.Empty;
+    private bool _removerBarras;
+    private bool _ocupado;
+    private bool _selecionandoArea;
+    private int _trechosIlegiveis;
+    private string _status = string.Empty;
+    private CancellationTokenSource? _cancelamento;
+
+    public MainViewModel(ConfigService configService, AppConfig config, IDialogos dialogos)
+    {
+        _configService = configService;
+        _config = config;
+        _dialogos = dialogos;
+        _removerBarras = config.RemoverBarrasPorPadrao;
+        Paginas.CollectionChanged += (_, _) => OnPropertyChanged(nameof(TemFotos));
+
+        AdicionarFotosCommand = new RelayCommand(() => _ = AdicionarArquivosAsync(_dialogos.EscolherFotos()), () => !Ocupado);
+        RemoverFotoCommand = new RelayCommand(RemoverSelecionada, () => !Ocupado && PaginaSelecionada is not null);
+        LimparCommand = new RelayCommand(() => _ = LimparAsync(), () => !Ocupado && (Paginas.Count > 0 || Texto.Length > 0));
+        MoverAcimaCommand = new RelayCommand(() => Mover(-1), () => !Ocupado && PaginaSelecionada is not null && Paginas.IndexOf(PaginaSelecionada) > 0);
+        MoverAbaixoCommand = new RelayCommand(() => Mover(1), () => !Ocupado && PaginaSelecionada is not null && Paginas.IndexOf(PaginaSelecionada) < Paginas.Count - 1);
+        GirarCommand = new RelayCommand(Girar, () => !Ocupado && PaginaSelecionada is not null);
+        LimparAreasCommand = new RelayCommand(() => PaginaSelecionada?.Areas.Clear(), () => !Ocupado && PaginaSelecionada?.Areas.Count > 0);
+        LerCommand = new RelayCommand(() => _ = LerAsync(), () => !Ocupado && Paginas.Count > 0);
+        CancelarCommand = new RelayCommand(() => _cancelamento?.Cancel(), () => Ocupado);
+        CopiarCommand = new RelayCommand(Copiar, () => !string.IsNullOrWhiteSpace(Texto));
+        ExportarCommand = new RelayCommand(Exportar, () => !string.IsNullOrWhiteSpace(Texto));
+        ConfiguracoesCommand = new RelayCommand(AbrirConfiguracoes, () => !Ocupado);
+    }
+
+    public ObservableCollection<PaginaViewModel> Paginas { get; } = [];
+    public bool TemFotos => Paginas.Count > 0;
+
+    public PaginaViewModel? PaginaSelecionada
+    {
+        get => _paginaSelecionada;
+        set => Set(ref _paginaSelecionada, value);
+    }
+
+    /// <summary>Texto da certidão exibido no editor (editável pelo escrevente).</summary>
+    public string Texto
+    {
+        get => _texto;
+        set { if (Set(ref _texto, value)) OnPropertyChanged(nameof(TemTexto)); }
+    }
+
+    public bool TemTexto => Texto.Length > 0;
+
+    public string Livro { get => _livro; set => AtualizarCampo(ref _livro, value); }
+    public string Folha { get => _folha; set => AtualizarCampo(ref _folha, value); }
+    public string Termo { get => _termo; set => AtualizarCampo(ref _termo, value); }
+
+    public bool RemoverBarras
+    {
+        get => _removerBarras;
+        set
+        {
+            if (_removerBarras == value) return;
+            if (_temLeitura && Texto != _ultimoTextoGerado)
+            {
+                OnPropertyChanged(); // mantém o estado até o escrevente confirmar
+                _ = ConfirmarTrocaDeBarrasAsync(value);
+                return;
+            }
+            _removerBarras = value;
+            OnPropertyChanged();
+            RegerarTexto();
+        }
+    }
+
+    public bool SelecionandoArea { get => _selecionandoArea; set => Set(ref _selecionandoArea, value); }
+
+    public int TrechosIlegiveis { get => _trechosIlegiveis; private set => Set(ref _trechosIlegiveis, value); }
+
+    public bool Ocupado
+    {
+        get => _ocupado;
+        private set { if (Set(ref _ocupado, value)) OnPropertyChanged(nameof(Livre)); }
+    }
+
+    public bool Livre => !Ocupado;
+
+    public bool UsaOnline => _config.MotorLeitura != MotorLeitura.Local;
+
+    public string AvisoPrivacidade => _config.MotorLeitura switch
+    {
+        MotorLeitura.Gemini => "Leitura pelo Google Gemini: as fotos são enviadas ao Google.",
+        MotorLeitura.ChatGpt => "Leitura pelo ChatGPT: as fotos são enviadas à OpenAI.",
+        _ => "Tudo é lido neste computador. Nada é enviado para a internet.",
+    };
+
+    public string DescricaoMotor => _config.MotorLeitura switch
+    {
+        MotorLeitura.Gemini => $"Leitura: Google Gemini ({_config.ModeloGemini})",
+        MotorLeitura.ChatGpt => $"Leitura: ChatGPT ({_config.ModeloChatGpt})",
+        _ => "Leitura: neste computador",
+    };
+    public string Status { get => _status; private set => Set(ref _status, value); }
+
+    public RelayCommand AdicionarFotosCommand { get; }
+    public RelayCommand RemoverFotoCommand { get; }
+    public RelayCommand LimparCommand { get; }
+    public RelayCommand MoverAcimaCommand { get; }
+    public RelayCommand MoverAbaixoCommand { get; }
+    public RelayCommand GirarCommand { get; }
+    public RelayCommand LimparAreasCommand { get; }
+    public RelayCommand LerCommand { get; }
+    public RelayCommand CancelarCommand { get; }
+    public RelayCommand CopiarCommand { get; }
+    public RelayCommand ExportarCommand { get; }
+    public RelayCommand ConfiguracoesCommand { get; }
+
+    public async Task AdicionarArquivosAsync(IEnumerable<string> caminhos)
+    {
+        var lista = caminhos.ToList();
+        if (lista.Count == 0 || Ocupado) return;
+
+        var ignorados = lista.Where(c => !ImagePreprocessor.ExtensaoSuportada(c)).Select(Path.GetFileName).ToList();
+        var erros = new List<string>();
+        var pequenas = new List<string>();
+        Ocupado = true;
+        try
+        {
+            foreach (var caminho in lista.Where(ImagePreprocessor.ExtensaoSuportada))
+            {
+                Status = $"Abrindo {Path.GetFileName(caminho)}…";
+                try
+                {
+                    var lado = _config.LadoMaximoImagem;
+                    var preparada = await Task.Run(() => _imagens.Preparar(caminho, lado));
+                    AdicionarImagem(preparada);
+                    if (Math.Max(preparada.Largura, preparada.Altura) < 2500) pequenas.Add(preparada.NomeOriginal);
+                }
+                catch (CertidaoException ex) { erros.Add(ex.Message); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    erros.Add($"Não foi possível abrir \"{Path.GetFileName(caminho)}\": {ex.Message}");
+                }
+            }
+        }
+        finally
+        {
+            Status = string.Empty;
+            Ocupado = false;
+        }
+
+        if (ignorados.Count > 0) erros.Add("Formato não suportado: " + string.Join(", ", ignorados));
+        if (pequenas.Count > 0)
+            erros.Add($"Foto com pouca resolução ({string.Join(", ", pequenas)}). A leitura fica bem pior. " +
+                      "Use a foto ORIGINAL da câmera: o WhatsApp reduz e comprime as fotos. Passe pelo cabo USB, Google Fotos/Drive, " +
+                      "e-mail, ou no WhatsApp envie como \"Documento\" (não como foto).");
+        if (erros.Count > 0)
+            await _dialogos.ErroAsync(pequenas.Count == erros.Count ? "Atenção à qualidade da foto" : "Algumas fotos não foram abertas", string.Join("\n\n", erros));
+    }
+
+    public void AdicionarImagem(PreparedImage imagem)
+    {
+        var pagina = new PaginaViewModel(imagem);
+        Paginas.Add(pagina);
+        Renumerar();
+        PaginaSelecionada = pagina;
+    }
+
+    public async Task LerAsync()
+    {
+        if (_temLeitura && Texto != _ultimoTextoGerado &&
+            !await _dialogos.ConfirmarAsync("Ler novamente?", "O texto atual, com as suas edições, será substituído por uma nova leitura.", "Ler novamente"))
+            return;
+
+        Ocupado = true;
+        SelecionandoArea = false;
+        _cancelamento = new CancellationTokenSource();
+        var token = _cancelamento.Token;
+        try
+        {
+            var paginas = Paginas.Select(p => (p.Imagem, Areas: p.Areas.Select(a => a.Pixels).ToList())).ToList();
+            var lidos = new List<TermoLido>();
+
+            if (_config.MotorLeitura is MotorLeitura.ChatGpt or MotorLeitura.Gemini)
+            {
+                var gemini = _config.MotorLeitura == MotorLeitura.Gemini;
+                var nome = gemini ? "Google Gemini" : "ChatGPT";
+                var chave = (gemini ? ApiKeyStore.Gemini() : ApiKeyStore.OpenAi()).Carregar();
+                if (string.IsNullOrWhiteSpace(chave))
+                    throw new CertidaoException(CertidaoErrorKind.SemChave,
+                        $"A leitura está configurada para o {nome}, mas não há chave salva. Abra Configurações.");
+
+                Status = $"Enviando as fotos ao {nome}…";
+                var imagens = await Task.Run(() => MontarImagensOnline(paginas), token);
+                // Se o modelo configurado foi aposentado pelo serviço, o app troca sozinho e guarda a escolha.
+                void TrocarModelo(string novo)
+                {
+                    if (gemini) _config.ModeloGemini = novo; else _config.ModeloChatGpt = novo;
+                    try { _configService.Salvar(_config); } catch (IOException) { }
+                    OnPropertyChanged(nameof(DescricaoMotor));
+                    Status = $"Modelo atualizado para {novo}. Lendo…";
+                }
+
+                var andamento = new Progress<string>(m => Status = m);
+                lidos.Add(gemini
+                    ? await _gemini.LerAsync(chave, _config.ModeloGemini, imagens, token, TrocarModelo, andamento)
+                    : await _chatGpt.LerAsync(chave, _config.ModeloChatGpt, imagens, token, TrocarModelo, andamento));
+            }
+            else
+            {
+                Status = "Preparando o leitor de texto…";
+                await App.InicializacaoOcr;
+                var confianca = _config.ConfiancaMinima;
+                for (var i = 0; i < paginas.Count; i++)
+                {
+                    Status = paginas.Count == 1 ? "Lendo a foto…" : $"Lendo a foto {i + 1} de {paginas.Count}…";
+                    var (img, areas) = paginas[i];
+                    lidos.Add(await Task.Run(() => LerPagina(img, areas, confianca, token), token));
+                }
+            }
+
+            var corpo = TermoTextBuilder.JuntarLinhas(lidos.Select(l => l.Corpo));
+            if (corpo.Length == 0 && lidos.All(l => l.Averbacoes.Count == 0))
+                throw new CertidaoException(CertidaoErrorKind.NenhumTextoEncontrado,
+                    "Nenhum texto foi encontrado nas fotos. Confira se a foto está nítida e iluminada, ou marque a área do termo.");
+
+            _corpo = corpo;
+            _averbacoes = lidos.SelectMany(l => l.Averbacoes).ToList();
+            _livro = lidos.Select(l => l.Livro).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+            _folha = lidos.Select(l => l.Folha).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+            _termo = lidos.Select(l => l.Termo).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+            _matricula = lidos.Select(l => l.Matricula).FirstOrDefault(m => m is not null);
+            OnPropertyChanged(nameof(Livro));
+            OnPropertyChanged(nameof(Folha));
+            OnPropertyChanged(nameof(Termo));
+            TrechosIlegiveis = lidos.Sum(l => l.TrechosIlegiveis);
+            _temLeitura = true;
+            RegerarTexto();
+
+            _dialogos.Notificar(Livro.Length == 0 || Folha.Length == 0 || Termo.Length == 0
+                ? "Leitura concluída. Preencha Livro, Folha e Termo e confira o texto com a foto."
+                : _matricula is not null
+                    ? "Leitura concluída. Matrícula conferida pelos dígitos verificadores. Confira o texto com a foto."
+                    : "Leitura concluída. Confira o texto palavra por palavra com a foto.");
+        }
+        catch (OperationCanceledException)
+        {
+            _dialogos.Notificar("Leitura cancelada.", sucesso: false);
+        }
+        catch (CertidaoException ex)
+        {
+            await _dialogos.ErroAsync("Não foi possível ler o texto", ex.Message);
+        }
+        finally
+        {
+            Status = string.Empty;
+            _cancelamento.Dispose();
+            _cancelamento = null;
+            Ocupado = false;
+        }
+    }
+
+    /// <summary>Fotos (ou só as áreas marcadas) na ordem de leitura, com legenda para a IA online.</summary>
+    private List<ImagemOnline> MontarImagensOnline(List<(PreparedImage Imagem, List<Retangulo> Areas)> paginas)
+    {
+        var lista = new List<ImagemOnline>();
+        for (var i = 0; i < paginas.Count; i++)
+        {
+            var (img, areas) = paginas[i];
+            if (areas.Count == 0)
+            {
+                lista.Add(new ImagemOnline(img.Jpeg, paginas.Count > 1 ? $"Foto {i + 1} de {paginas.Count}:" : null));
+                continue;
+            }
+            for (var a = 0; a < areas.Count; a++)
+                lista.Add(new ImagemOnline(_imagens.Recortar(img, areas[a]),
+                    a == 0 ? $"Foto {i + 1} — recorte com o TEXTO DO TERMO:" : $"Foto {i + 1} — recorte com a AVERBAÇÃO {a}:"));
+        }
+        return lista;
+    }
+
+    private TermoLido LerPagina(PreparedImage img, List<Retangulo> areas, int confianca, CancellationToken token)
+    {
+        if (areas.Count == 0)
+            return TermoTextBuilder.Montar(_ocr.Ler(img, null, token), null, confianca, filtrarColunaPrincipal: true);
+
+        var termo = _ocr.Ler(img, areas[0], token);
+        var averbacoes = areas.Skip(1).Select(a => _ocr.Ler(img, a, token)).ToList();
+        return TermoTextBuilder.Montar(termo, averbacoes, confianca, filtrarColunaPrincipal: false);
+    }
+
+    private string CabecalhoAtual => TermoTextBuilder.Cabecalho(Livro, Folha, Termo);
+
+    private void RegerarTexto()
+    {
+        if (!_temLeitura) return;
+        var transcricao = TermoTextBuilder.MontarTranscricao(CabecalhoAtual, _corpo, _averbacoes);
+        _ultimoTextoGerado = TextFormatter.MontarCertidao(_config.TextoAbertura, transcricao, _config.TextoFechamento, RemoverBarras);
+        Texto = _ultimoTextoGerado;
+    }
+
+    /// <summary>Livro/Folha/Termo alterados: atualiza o cabeçalho sem perder edições manuais.</summary>
+    private void AtualizarCampo(ref string campo, string valor, [System.Runtime.CompilerServices.CallerMemberName] string? nome = null)
+    {
+        valor = (valor ?? string.Empty).Trim();
+        if (campo == valor) return;
+        var cabecalhoAnterior = CabecalhoAtual;
+        campo = valor;
+        OnPropertyChanged(nome);
+        if (!_temLeitura) return;
+
+        if (Texto == _ultimoTextoGerado) RegerarTexto();
+        else if (Texto.Contains(cabecalhoAnterior))
+        {
+            Texto = Texto.Replace(cabecalhoAnterior, CabecalhoAtual);
+            _ultimoTextoGerado = _ultimoTextoGerado.Replace(cabecalhoAnterior, CabecalhoAtual);
+        }
+    }
+
+    private async Task ConfirmarTrocaDeBarrasAsync(bool valor)
+    {
+        if (!await _dialogos.ConfirmarAsync("Refazer o texto?",
+                "O texto foi editado. Ao mudar esta opção, ele será refeito a partir da leitura original e as edições serão perdidas.",
+                "Refazer texto"))
+            return;
+        _removerBarras = valor;
+        OnPropertyChanged(nameof(RemoverBarras));
+        RegerarTexto();
+    }
+
+    private void RemoverSelecionada()
+    {
+        if (PaginaSelecionada is null) return;
+        var indice = Paginas.IndexOf(PaginaSelecionada);
+        Paginas.Remove(PaginaSelecionada);
+        Renumerar();
+        PaginaSelecionada = Paginas.Count == 0 ? null : Paginas[Math.Min(indice, Paginas.Count - 1)];
+    }
+
+    private void Mover(int delta)
+    {
+        if (PaginaSelecionada is null) return;
+        var i = Paginas.IndexOf(PaginaSelecionada);
+        var j = i + delta;
+        if (j < 0 || j >= Paginas.Count) return;
+        var pagina = PaginaSelecionada;
+        Paginas.Move(i, j);
+        Renumerar();
+        PaginaSelecionada = pagina;
+    }
+
+    private void Girar()
+    {
+        if (PaginaSelecionada is null) return;
+        PaginaSelecionada.Imagem = _imagens.Girar90(PaginaSelecionada.Imagem);
+    }
+
+    private void Renumerar()
+    {
+        for (var i = 0; i < Paginas.Count; i++) Paginas[i].Ordem = i + 1;
+    }
+
+    /// <summary>Descarta fotos e textos da memória.</summary>
+    private async Task LimparAsync()
+    {
+        if (Texto.Length > 0 &&
+            !await _dialogos.ConfirmarAsync("Começar nova certidão?", "As fotos e o texto atual serão descartados.", "Descartar"))
+            return;
+
+        Paginas.Clear();
+        PaginaSelecionada = null;
+        _temLeitura = false;
+        _corpo = string.Empty;
+        _averbacoes = [];
+        _ultimoTextoGerado = string.Empty;
+        _livro = _folha = _termo = string.Empty;
+        _matricula = null;
+        _ultimosDados = null;
+        OnPropertyChanged(nameof(Livro));
+        OnPropertyChanged(nameof(Folha));
+        OnPropertyChanged(nameof(Termo));
+        TrechosIlegiveis = 0;
+        SelecionandoArea = false;
+        Texto = string.Empty;
+    }
+
+    private void Copiar()
+    {
+        try
+        {
+            _dialogos.CopiarParaAreaDeTransferencia(Texto);
+            _dialogos.Notificar("Texto copiado. Cole no sistema de certidões.");
+        }
+        catch (Exception ex)
+        {
+            _ = _dialogos.ErroAsync("Não foi possível copiar", ex.Message);
+        }
+    }
+
+    private void Exportar()
+    {
+        // Sugestão: tipo e matrícula vindos da leitura; nomes da última exportação desta certidão.
+        var tipo = _matricula?.Tipo ?? _ultimosDados?.Tipo ?? TipoCertidao.Nascimento;
+        var sugestao = new DadosCertidao(
+            tipo,
+            _ultimosDados?.Pessoas ?? [],
+            _matricula?.Formatada ?? _ultimosDados?.Matricula ?? string.Empty,
+            DateTime.Today,
+            Texto);
+        var dados = _dialogos.PedirDadosCertidao(sugestao);
+        if (dados is null) return;
+        _ultimosDados = dados;
+
+        var primeiro = dados.Pessoas.FirstOrDefault()?.Nome.Trim() ?? "";
+        var sufixo = primeiro.Length > 0 ? string.Join("_", primeiro.ToUpperInvariant().Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(3)) : DateTime.Now.ToString("yyyyMMdd_HHmm");
+        var nomeArquivo = $"INTEIRO_TEOR_{dados.Tipo.ToString().ToUpperInvariant()}_{sufixo}.docx";
+        foreach (var c in Path.GetInvalidFileNameChars()) nomeArquivo = nomeArquivo.Replace(c, '_');
+
+        var destino = _dialogos.EscolherDestinoDocx(nomeArquivo);
+        if (destino is null) return;
+        try
+        {
+            DocxExporter.Exportar(destino, dados);
+            _dialogos.Notificar($"Arquivo salvo: {Path.GetFileName(destino)}");
+        }
+        catch (IOException ex)
+        {
+            _ = _dialogos.ErroAsync("Não foi possível salvar", $"O arquivo pode estar aberto no Word.\n\n{ex.Message}");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            _ = _dialogos.ErroAsync("Não foi possível salvar", "Sem permissão para salvar nesta pasta. Escolha outro local.");
+        }
+    }
+
+    private void AbrirConfiguracoes()
+    {
+        if (!_dialogos.AbrirConfiguracoes()) return;
+
+        var anterior = _config;
+        _config = _configService.Carregar();
+        OnPropertyChanged(nameof(UsaOnline));
+        OnPropertyChanged(nameof(AvisoPrivacidade));
+        OnPropertyChanged(nameof(DescricaoMotor));
+        if (_temLeitura && Texto == _ultimoTextoGerado &&
+            (anterior.TextoAbertura != _config.TextoAbertura || anterior.TextoFechamento != _config.TextoFechamento))
+            RegerarTexto();
+    }
+
+    public void Dispose() => _ocr.Dispose();
+}

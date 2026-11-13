@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DebugType>embedded</DebugType>
+    <TesseractVersao>5.2.0</TesseractVersao>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.0" />
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <PackageReference Include="Tesseract" Version="$(TesseractVersao)" />
+  </ItemGroup>
+
+  <!--
+    Tudo o que o OCR precisa vai embutido na DLL e é extraído na primeira execução para
+    %LOCALAPPDATA%\CertidaoInteiroTeor\ocr\ (nada de dados pessoais: só o motor e o idioma).
+  -->
+  <ItemGroup>
+    <!-- Modelos de certidão (layout do cartório, sem dados pessoais): gerados por tests/tools/gerar_modelos.py -->
+    <EmbeddedResource Include="Modelos\*.docx" LogicalName="modelos.%(Filename).docx" />
+    <EmbeddedResource Include="Ocr\por.traineddata" LogicalName="ocr.tessdata.por.traineddata" />
+    <!-- Modelos PaddleOCR PP-OCRv5 (detecção de linhas + reconhecimento latino), Apache-2.0 -->
+    <EmbeddedResource Include="$(NuGetPackageRoot)rapidocrnet\4.2.0\models\v5\*.*" LogicalName="ocr.paddle.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(NuGetPackageRoot)tesseract\$(TesseractVersao)\x64\*.dll" LogicalName="ocr.native.%(Filename)%(Extension)" />
+    <!-- Runtime do Visual C++ (copiado pelo CI a partir do Windows); dispensa instalar o "VC++ Redistributable". -->
+    <EmbeddedResource Include="Ocr\vcruntime\*.dll" LogicalName="ocr.native.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- O pacote RapidOcrNet copia os modelos para models\v5 ao lado do .exe; já vão embutidos. -->
+  <Target Name="NaoCopiarModelosPaddle" BeforeTargets="CopyModelsBuild;CopyModelsPublish">
+    <ItemGroup>
+      <Models Remove="@(Models)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- O pacote Tesseract copia as DLLs x86/x64 para a saída; como elas já vão embutidas, removemos. -->
+  <Target Name="RemoverNativosTesseractCopiados" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <None Remove="@(None)" Condition="'%(Filename)' == 'tesseract50' Or '%(Filename)' == 'leptonica-1.82.0'" />
+    </ItemGroup>
+  </Target>
+
+</Project>

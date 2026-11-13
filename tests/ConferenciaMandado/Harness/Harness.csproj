@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><LangVersion>latest</LangVersion></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Jint" Version="4.4.1" />
+    <PackageReference Include="PdfPig" Version="0.1.11" />
+    <Compile Include="../../../src/ConferenciaMandado/Motor.cs" /><Compile Include="../../../src/ConferenciaMandado/Leitura.cs" /><Compile Include="../../../src/ConferenciaMandado/Grifo.cs" />
+    <EmbeddedResource Include="../../../src/ConferenciaMandado/Engine/*.js" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

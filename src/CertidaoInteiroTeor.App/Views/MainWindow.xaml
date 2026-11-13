@@ -1,0 +1,298 @@
+<ui:FluentWindow x:Class="CertidaoInteiroTeor.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:controls="clr-namespace:CertidaoInteiroTeor.App.Controls"
+        xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
+        Title="Cartório Suite"
+        Width="1366" Height="768" MinWidth="1024" MinHeight="640"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="None" WindowCornerPreference="Round"
+        Background="{DynamicResource ApplicationBackgroundBrush}"
+        AllowDrop="True" DragOver="AoArrastarSobre" Drop="AoSoltarArquivos">
+
+    <ui:FluentWindow.InputBindings>
+        <KeyBinding Key="O" Modifiers="Control" Command="{Binding AdicionarFotosCommand}" />
+        <KeyBinding Key="Enter" Modifiers="Control" Command="{Binding LerCommand}" />
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding ExportarCommand}" />
+    </ui:FluentWindow.InputBindings>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Cartório Suite  ·  Registro Civil de Betim/MG">
+            <ui:TitleBar.Icon>
+                <ui:SymbolIcon Symbol="BookOpen24" />
+            </ui:TitleBar.Icon>
+            <ui:TitleBar.TrailingContent>
+                <StackPanel x:Name="FerramentasInteiroTeor" Orientation="Horizontal">
+                <Border CornerRadius="10" Padding="10,2" Margin="0,0,8,0" VerticalAlignment="Center"
+                        Background="{Binding UsaOnline, Converter={StaticResource CorMotor}}">
+                    <TextBlock Text="{Binding DescricaoMotor}" FontSize="12" Foreground="White" />
+                </Border>
+                <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Settings24}" Content="Configurações"
+                           Command="{Binding ConfiguracoesCommand}" Margin="0,0,8,0" Padding="10,4" />
+                </StackPanel>
+            </ui:TitleBar.TrailingContent>
+        </ui:TitleBar>
+
+        <TabControl x:Name="Abas" Grid.Row="1" Margin="16,0,16,16" SelectionChanged="AoTrocarAba">
+          <TabItem x:Name="AbaInteiroTeor">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="BookOpen24" Margin="0,0,6,0" />
+                    <TextBlock Text="Certidão de Inteiro Teor" VerticalAlignment="Center" />
+                </StackPanel>
+            </TabItem.Header>
+        <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="420" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="*" MinWidth="420" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ============ 1. FOTOS ============ -->
+            <Border Grid.Column="0" Style="{StaticResource Cartao}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Cabeçalho + ferramentas -->
+                    <DockPanel Grid.Row="0" Margin="16,14,12,10">
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                            <Border Style="{StaticResource Passo}"><TextBlock Text="1" Style="{StaticResource TextoPasso}" /></Border>
+                            <TextBlock Text="Fotos da página" Style="{StaticResource TituloCartao}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                    Visibility="{Binding TemFotos, Converter={StaticResource BoolParaVisibilidade}}">
+                            <ToggleButton x:Name="BotaoArea" IsChecked="{Binding SelecionandoArea}" Padding="10,5" Margin="4,0,0,0"
+                                          ToolTip="Marcar na foto a área do termo (e das averbações). Sem marcação, a página inteira é lida.">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="SelectObject24" Margin="0,0,6,0" />
+                                    <TextBlock Text="Marcar área" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon Eraser24}" ToolTip="Apagar as áreas marcadas nesta foto" Command="{Binding LimparAreasCommand}" />
+                            <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon ArrowRotateClockwise24}" ToolTip="Girar 90°" Command="{Binding GirarCommand}" />
+                            <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon ImageAdd24}" ToolTip="Adicionar fotos (Ctrl+O)" Command="{Binding AdicionarFotosCommand}" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Área central: zona de soltar OU foto -->
+                    <Grid Grid.Row="1" Margin="16,0,16,0">
+                        <Border x:Name="ZonaSoltar" CornerRadius="8" BorderThickness="2" Cursor="Hand"
+                                BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Background="#F7F9FC"
+                                MouseLeftButtonUp="AoClicarZonaSoltar"
+                                Visibility="{Binding TemFotos, Converter={StaticResource InverterVisibilidade}}">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="380">
+                                <Border Width="88" Height="88" CornerRadius="44" Background="#E3ECF6" Margin="0,0,0,18">
+                                    <ui:SymbolIcon Symbol="ImageAdd24" FontSize="44" Foreground="{DynamicResource AccentFillColorDefaultBrush}" />
+                                </Border>
+                                <TextBlock Text="Arraste as fotos da página aqui" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Text="ou clique para escolher no computador" FontSize="14" HorizontalAlignment="Center" Margin="0,6,0,18"
+                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Content="Escolher fotos" HorizontalAlignment="Center"
+                                           Padding="18,8" Command="{Binding AdicionarFotosCommand}" />
+                                <TextBlock Text="JPG, PNG ou HEIC (iPhone)  ·  frente e verso, se houver" FontSize="12" HorizontalAlignment="Center"
+                                           Margin="0,18,0,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,28,0,0">
+                                    <ui:SymbolIcon Symbol="ShieldCheckmark24" Margin="0,0,6,0" Foreground="#2E7D32"
+                                                   Visibility="{Binding UsaOnline, Converter={StaticResource InverterVisibilidade}}" />
+                                    <ui:SymbolIcon Symbol="Globe24" Margin="0,0,6,0" Foreground="#B26A00"
+                                                   Visibility="{Binding UsaOnline, Converter={StaticResource BoolParaVisibilidade}}" />
+                                    <TextBlock Text="{Binding AvisoPrivacidade}" FontSize="12"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border CornerRadius="8" ClipToBounds="True" BorderThickness="1" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Visibility="{Binding TemFotos, Converter={StaticResource BoolParaVisibilidade}}">
+                            <controls:ZoomImageViewer x:Name="Visualizador"
+                                                      Source="{Binding PaginaSelecionada.Bitmap}"
+                                                      Areas="{Binding PaginaSelecionada.Areas}"
+                                                      ModoSelecao="{Binding SelecionandoArea}" />
+                        </Border>
+
+                        <!-- Lendo... -->
+                        <Border Background="#D9FFFFFF" CornerRadius="8"
+                                Visibility="{Binding Ocupado, Converter={StaticResource BoolParaVisibilidade}}">
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <ui:ProgressRing IsIndeterminate="True" Width="56" Height="56" />
+                                <TextBlock Text="{Binding Status}" FontSize="15" Margin="0,16,0,12" HorizontalAlignment="Center"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <ui:Button Content="Cancelar" HorizontalAlignment="Center" Command="{Binding CancelarCommand}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Miniaturas + botão de leitura -->
+                    <Grid Grid.Row="2" Margin="16,12,16,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <ListBox Grid.Column="0" ItemsSource="{Binding Paginas}" SelectedItem="{Binding PaginaSelecionada}"
+                                 Background="Transparent" BorderThickness="0" Height="92" Margin="0,0,12,0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 Visibility="{Binding TemFotos, Converter={StaticResource BoolParaVisibilidade}}">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemContainerStyle>
+                                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                                    <Setter Property="Padding" Value="4" />
+                                    <Setter Property="Margin" Value="0,0,6,0" />
+                                </Style>
+                            </ListBox.ItemContainerStyle>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Width="84" Height="78" ToolTip="{Binding Nome}">
+                                        <Border CornerRadius="4" ClipToBounds="True" Background="White">
+                                            <Image Source="{Binding Miniatura}" Stretch="UniformToFill" />
+                                        </Border>
+                                        <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" CornerRadius="9" MinWidth="18" Height="18"
+                                                Background="{DynamicResource AccentFillColorDefaultBrush}">
+                                            <TextBlock Text="{Binding Ordem}" Foreground="White" FontSize="11" FontWeight="Bold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="5,0" />
+                                        </Border>
+                                        <Border VerticalAlignment="Bottom" Background="#B3000000" Padding="4,1">
+                                            <TextBlock Text="{Binding ResumoAreas}" Foreground="White" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                            <ListBox.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Mover para antes" Command="{Binding MoverAcimaCommand}" />
+                                    <MenuItem Header="Mover para depois" Command="{Binding MoverAbaixoCommand}" />
+                                    <Separator />
+                                    <MenuItem Header="Remover foto" Command="{Binding RemoverFotoCommand}" />
+                                </ContextMenu>
+                            </ListBox.ContextMenu>
+                        </ListBox>
+
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ui:Button Appearance="Secondary" Icon="{ui:SymbolIcon Delete24}" Content="Nova certidão" Padding="12,8" Margin="0,0,8,0"
+                                       Command="{Binding LimparCommand}" ToolTip="Descarta fotos e texto" />
+                            <ui:Button Appearance="Primary" Icon="{ui:SymbolIcon ScanText24}" Content="Ler texto da foto" Padding="18,10" FontSize="15"
+                                       Command="{Binding LerCommand}" ToolTip="{Binding DescricaoMotor}" />
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Width="16" HorizontalAlignment="Stretch" Background="Transparent" />
+
+            <!-- ============ 2. TEXTO ============ -->
+            <Border Grid.Column="2" Style="{StaticResource Cartao}" Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <DockPanel Grid.Row="0" Margin="16,14,16,10">
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                            <Border Style="{StaticResource Passo}"><TextBlock Text="2" Style="{StaticResource TextoPasso}" /></Border>
+                            <TextBlock Text="Conferir o texto" Style="{StaticResource TituloCartao}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <ui:SymbolIcon Symbol="TextFont24" Margin="0,0,6,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <Slider x:Name="TamanhoFonte" Minimum="12" Maximum="22" Value="15" Width="110" VerticalAlignment="Center"
+                                    IsSnapToTickEnabled="True" TickFrequency="1" ToolTip="Tamanho da letra do editor" />
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Livro / Folha / Termo -->
+                    <Grid Grid.Row="1" Margin="16,0,16,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Livro" Style="{StaticResource TextoSecundario}" Margin="2,0,0,4" />
+                            <ui:TextBox Text="{Binding Livro, UpdateSourceTrigger=PropertyChanged, Delay=300}" PlaceholderText="ex.: B-112" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Folha" Style="{StaticResource TextoSecundario}" Margin="2,0,0,4" />
+                            <ui:TextBox Text="{Binding Folha, UpdateSourceTrigger=PropertyChanged, Delay=300}" PlaceholderText="ex.: 045" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Termo" Style="{StaticResource TextoSecundario}" Margin="2,0,0,4" />
+                            <ui:TextBox Text="{Binding Termo, UpdateSourceTrigger=PropertyChanged, Delay=300}" PlaceholderText="ex.: 21345" />
+                        </StackPanel>
+                    </Grid>
+
+                    <ui:InfoBar Grid.Row="2" Margin="16,0,16,10" Severity="Warning" IsClosable="False"
+                                IsOpen="{Binding TrechosIlegiveis, Converter={StaticResource MaiorQueZeroParaBool}}"
+                                Title="Atenção" Message="{Binding TrechosIlegiveis, StringFormat='{}{0} trecho(s) marcados como [ilegível]. Confira na foto e complete.'}" />
+
+                    <Grid Grid.Row="3" Margin="16,0,16,0">
+                        <TextBox x:Name="Editor" Text="{Binding Texto, UpdateSourceTrigger=PropertyChanged}"
+                                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                 VerticalContentAlignment="Top"
+                                 FontFamily="Arial" FontSize="{Binding Value, ElementName=TamanhoFonte}"
+                                 Padding="14,12" SpellCheck.IsEnabled="False" UndoLimit="200" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False" MaxWidth="340"
+                                    Visibility="{Binding TemTexto, Converter={StaticResource InverterVisibilidade}}">
+                            <ui:SymbolIcon Symbol="DocumentText24" FontSize="40" Foreground="{DynamicResource TextFillColorDisabledBrush}" Margin="0,0,0,12" />
+                            <TextBlock Text="O texto da certidão aparece aqui" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Text="Adicione as fotos e clique em “Ler texto da foto”. Depois, confira palavra por palavra." TextAlignment="Center"
+                                       Style="{StaticResource TextoSecundario}" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Grid.Row="4" Margin="16,12,16,16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <ui:ToggleSwitch Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,12" IsChecked="{Binding RemoverBarras}"
+                                         Content="Remover barras ( / e // )" ToolTip="Tira as barras de preenchimento do livro e corrige os espaços" />
+                        <ui:Button Grid.Row="1" Grid.Column="0" Appearance="Secondary" Icon="{ui:SymbolIcon Copy24}" Content="Copiar texto"
+                                   HorizontalAlignment="Stretch" Padding="12,10" Command="{Binding CopiarCommand}" />
+                        <ui:Button Grid.Row="1" Grid.Column="2" Appearance="Primary" Icon="{ui:SymbolIcon ArrowDownload24}" Content="Exportar .docx"
+                                   HorizontalAlignment="Stretch" Padding="12,10" Command="{Binding ExportarCommand}" ToolTip="Ctrl+S" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+          </TabItem>
+
+          <TabItem x:Name="AbaConferencia">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="DocumentSearch24" Margin="0,0,6,0" />
+                    <TextBlock Text="Conferência de Mandados" VerticalAlignment="Center" />
+                </StackPanel>
+            </TabItem.Header>
+            <!-- Preenchido na primeira vez que a aba é aberta (MainWindow.xaml.cs) -->
+            <wfi:WindowsFormsHost x:Name="HospedeConferencia" Margin="0,8,0,0" />
+          </TabItem>
+        </TabControl>
+
+        <ContentPresenter x:Name="HospedeDialogos" Grid.Row="0" Grid.RowSpan="2" />
+        <ui:SnackbarPresenter x:Name="Avisos" Grid.Row="1" VerticalAlignment="Bottom" Margin="0,0,0,24" />
+    </Grid>
+</ui:FluentWindow>
