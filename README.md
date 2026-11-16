@@ -7,7 +7,7 @@ Um único programa para Windows que junta as ferramentas do cartório, cada uma 
 | Aba | O que faz |
 |---|---|
 | 📑 **Conferência de Mandados** (abre primeiro) | Lê os PDFs do processo e confere os itens para **averbar divórcio** e **registrar interdição**, mostrando onde encontrou cada um e gerando o PDF grifado. Funciona sem internet. |
-| 📖 **Certidão de Inteiro Teor** | Lê as fotos **ou o PDF** do livro (OCR no computador, Google Gemini ou ChatGPT), monta o texto da certidão e exporta o `.docx` no modelo do cartório. No PDF do livro (ex.: folhas 150 a 200) dá para **escolher a folha** desejada (ex.: 151, frente e verso). |
+| 📖 **Certidão de Inteiro Teor** | Lê as fotos **ou o PDF** do livro (OCR no computador, Google Gemini, ChatGPT ou Claude), monta o texto da certidão e exporta o `.docx` no modelo do cartório. No PDF do livro (ex.: folhas 150 a 200) dá para **escolher a folha** desejada (ex.: 151, frente e verso). |
 
 As duas abas seguem o mesmo visual: mesmas cores, fonte Segoe UI e cantos arredondados.
 

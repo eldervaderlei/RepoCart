@@ -8,12 +8,12 @@ namespace CertidaoInteiroTeor.App.Services;
 
 /// <summary>
 /// PDF do livro escaneado aberto com o leitor de PDF do próprio Windows. Gera miniaturas para a
-/// escolha das páginas e salva as páginas escolhidas como PNG (300 dpi) numa pasta temporária,
+/// escolha das páginas e salva as páginas escolhidas como PNG (400 dpi) numa pasta temporária,
 /// que deve ser apagada depois.
 /// </summary>
 public sealed class DocumentoPdf : IDisposable
 {
-    private const double Dpi = 300;
+    private const double Dpi = 400; // livro escaneado: 400 dpi deixa as letras finas nítidas
     private const double LadoMaximo = 6000;
 
     private readonly InMemoryRandomAccessStream _fluxo;
@@ -61,7 +61,7 @@ public sealed class DocumentoPdf : IDisposable
         return await RenderizarAsync(pagina, largura, altura);
     }
 
-    /// <summary>Salva a página (índice a partir de 0) em 300 dpi como PNG e devolve o caminho.</summary>
+    /// <summary>Salva a página (índice a partir de 0) em 400 dpi como PNG e devolve o caminho.</summary>
     public async Task<string> SalvarPaginaAsync(int indice, string pasta, string? rotulo = null)
     {
         Directory.CreateDirectory(pasta);

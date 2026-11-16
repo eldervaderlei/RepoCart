@@ -35,6 +35,13 @@
                                            Text="Lê melhor fotos difíceis. Chave gratuita, com limite de leituras por dia. Envia as fotos ao Google." />
                             </StackPanel>
                         </RadioButton>
+                        <RadioButton x:Name="MotorClaude" GroupName="Motor" Checked="AoMudarMotor" Margin="0,0,0,6">
+                            <StackPanel>
+                                <TextBlock Text="Claude, da Anthropic (online, pago)" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource TextoSecundario}" FontSize="12"
+                                           Text="Lê muito bem manuscritos e fotos difíceis. Cobra por uso (créditos pré-pagos). Envia as fotos à Anthropic." />
+                            </StackPanel>
+                        </RadioButton>
                         <RadioButton x:Name="MotorChatGpt" GroupName="Motor" Checked="AoMudarMotor">
                             <StackPanel>
                                 <TextBlock Text="ChatGPT (online, pago)" FontWeight="SemiBold" />

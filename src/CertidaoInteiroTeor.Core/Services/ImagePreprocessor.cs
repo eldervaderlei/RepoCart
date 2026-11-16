@@ -16,8 +16,14 @@ public sealed class ImagePreprocessor
     /// <summary>Limite do arquivo original, para evitar abrir algo que não é foto.</summary>
     public const long TamanhoMaximoArquivo = 60L * 1024 * 1024;
 
-    /// <summary>Limite por imagem aceito pela API (base64), com folga.</summary>
-    private const int TamanhoMaximoJpeg = 4_500_000;
+    /// <summary>Qualidade do JPEG mantido em memória: alta, para não borrar as letras.</summary>
+    public const uint QualidadeMaxima = 95;
+
+    /// <summary>
+    /// Limite por imagem enviada às IAs online. A Anthropic aceita até 5 MB por imagem; como a
+    /// imagem vai em base64 (+33%), ficamos em ~3,7 MB de JPEG para caber em todos os serviços.
+    /// </summary>
+    public const int TamanhoMaximoEnvio = 3_700_000;
 
     public static bool ExtensaoSuportada(string caminho) =>
         ExtensoesSuportadas.Contains(Path.GetExtension(caminho));
@@ -59,13 +65,10 @@ public sealed class ImagePreprocessor
             imagem.Format = MagickFormat.Jpeg;
             imagem.Settings.Interlace = Interlace.NoInterlace;
 
-            byte[] jpeg = [];
-            foreach (var qualidade in new uint[] { 90, 85, 80, 72 })
-            {
-                imagem.Quality = qualidade;
-                jpeg = imagem.ToByteArray();
-                if (jpeg.Length <= TamanhoMaximoJpeg) break;
-            }
+            // Uma única compressão, em qualidade alta. O limite das IAs online é tratado só no envio
+            // (ParaEnvio), para que a imagem na tela e no OCR local fique sempre na melhor qualidade.
+            imagem.Quality = QualidadeMaxima;
+            var jpeg = imagem.ToByteArray();
 
             return new PreparedImage(nome, jpeg, (int)imagem.Width, (int)imagem.Height);
         }
@@ -81,7 +84,7 @@ public sealed class ImagePreprocessor
     {
         using var img = new MagickImage(imagem.Jpeg);
         img.Rotate(horario ? 90 : -90);
-        img.Quality = 90;
+        img.Quality = QualidadeMaxima;
         return imagem with { Jpeg = img.ToByteArray(), Largura = (int)img.Width, Altura = (int)img.Height };
     }
 
@@ -93,7 +96,34 @@ public sealed class ImagePreprocessor
         if (r.Largura < 20 || r.Altura < 20) return imagem.Jpeg;
         img.Crop(new MagickGeometry(r.X, r.Y, (uint)r.Largura, (uint)r.Altura));
         img.ResetPage();
-        img.Quality = 90;
+        img.Quality = QualidadeMaxima;
         return img.ToByteArray(MagickFormat.Jpeg);
+    }
+
+    /// <summary>
+    /// Imagem para enviar à IA online. Se já cabe no limite, vai exatamente como está (sem nova
+    /// compressão). Se não cabe, primeiro baixa um pouco a qualidade (no máximo até 85) e só depois
+    /// reduz o tamanho, aos poucos, até caber.
+    /// </summary>
+    public static byte[] ParaEnvio(byte[] jpeg, int limite = TamanhoMaximoEnvio)
+    {
+        if (jpeg.Length <= limite) return jpeg;
+        using var img = new MagickImage(jpeg);
+        foreach (var qualidade in new uint[] { 92, 88, 85 })
+        {
+            img.Quality = qualidade;
+            var tentativa = img.ToByteArray(MagickFormat.Jpeg);
+            if (tentativa.Length <= limite) return tentativa;
+        }
+        byte[] resultado = jpeg;
+        for (var escala = 0.9; escala >= 0.3; escala -= 0.1)
+        {
+            using var menor = img.Clone();
+            menor.Resize(new Percentage(escala * 100));
+            menor.Quality = 88;
+            resultado = menor.ToByteArray(MagickFormat.Jpeg);
+            if (resultado.Length <= limite) break;
+        }
+        return resultado;
     }
 }

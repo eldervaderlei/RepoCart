@@ -37,6 +37,24 @@ public static partial class EscolhaDeModelo
         return lista.OrderBy(Experimental).ThenByDescending(NumeroVersao).ThenBy(m => m.Length).FirstOrDefault();
     }
 
+    /// <summary>Claude: prefere o Opus mais novo; depois o Sonnet; por último qualquer Claude (sem data no nome = apelido estável).</summary>
+    public static string? MelhorClaude(IReadOnlyList<string> modelos)
+    {
+        foreach (var familia in new[] { "opus", "sonnet" })
+        {
+            var lista = modelos.Where(m => m.Contains(familia, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (lista.Count > 0) return lista.OrderByDescending(VersaoClaude).ThenBy(m => m.Length).First();
+        }
+        return modelos.OrderByDescending(VersaoClaude).ThenBy(m => m.Length).FirstOrDefault();
+    }
+
+    /// <summary>"claude-opus-5-5" → 5.5; "claude-opus-4-8" → 4.8 (ignora datas no fim do nome).</summary>
+    private static double VersaoClaude(string m)
+    {
+        var numeros = m.Split('-').Where(p => p.Length is > 0 and <= 2 && p.All(char.IsDigit)).Take(2).ToList();
+        return numeros.Count == 0 ? 0 : double.Parse(string.Join(".", numeros), CultureInfo.InvariantCulture);
+    }
+
     /// <summary>Outros modelos Gemini para tentar quando o atual está sobrecarregado (Flash estáveis primeiro, depois "lite").</summary>
     public static IEnumerable<string> AlternativasGemini(IReadOnlyList<string> modelos, string atual) =>
         modelos.Where(m => !string.Equals(m, atual?.Trim(), StringComparison.OrdinalIgnoreCase) && m.Contains("flash", StringComparison.OrdinalIgnoreCase))

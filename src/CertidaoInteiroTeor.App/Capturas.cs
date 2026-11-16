@@ -74,6 +74,9 @@ internal static class Capturas
             cfg.MotorChatGpt.IsChecked = true;
             await Esperar(800);
             Salvar(cfg, Path.Combine(pasta, "08-configuracoes-chatgpt.png"));
+            cfg.MotorClaude.IsChecked = true;
+            await Esperar(800);
+            Salvar(cfg, Path.Combine(pasta, "08b-configuracoes-claude.png"));
             cfg.Close();
 
             // PDF na Certidão de Inteiro Teor: janela de escolha das páginas/folhas (amostra fictícia do repositório)

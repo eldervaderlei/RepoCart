@@ -27,6 +27,7 @@ public partial class SettingsWindow : FluentWindow
     private readonly AppConfig _config;
     private readonly Provedor _gemini;
     private readonly Provedor _chatGpt;
+    private readonly Provedor _claude;
     private Provedor? _atual;
 
     public SettingsWindow(ConfigService configService)
@@ -36,6 +37,7 @@ public partial class SettingsWindow : FluentWindow
         _config = configService.Carregar();
         _gemini = new Provedor(MotorLeitura.Gemini, ApiKeyStore.Gemini(), _config.ModeloGemini, ["gemini-flash-latest"]);
         _chatGpt = new Provedor(MotorLeitura.ChatGpt, ApiKeyStore.OpenAi(), _config.ModeloChatGpt, ["gpt-4.1-mini", "gpt-4.1"]);
+        _claude = new Provedor(MotorLeitura.Claude, ApiKeyStore.Claude(), _config.ModeloClaude, ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]);
 
         Abertura.Text = _config.TextoAbertura;
         Fechamento.Text = _config.TextoFechamento;
@@ -46,10 +48,12 @@ public partial class SettingsWindow : FluentWindow
         MotorLocal.IsChecked = _config.MotorLeitura == MotorLeitura.Local;
         MotorGemini.IsChecked = _config.MotorLeitura == MotorLeitura.Gemini;
         MotorChatGpt.IsChecked = _config.MotorLeitura == MotorLeitura.ChatGpt;
+        MotorClaude.IsChecked = _config.MotorLeitura == MotorLeitura.Claude;
         AoMudarMotor(this, new RoutedEventArgs());
     }
 
-    private Provedor? Selecionado => MotorGemini.IsChecked == true ? _gemini : MotorChatGpt.IsChecked == true ? _chatGpt : null;
+    private Provedor? Selecionado =>
+        MotorGemini.IsChecked == true ? _gemini : MotorChatGpt.IsChecked == true ? _chatGpt : MotorClaude.IsChecked == true ? _claude : null;
 
     private void AoMudarMotor(object sender, RoutedEventArgs e)
     {
@@ -59,18 +63,30 @@ public partial class SettingsWindow : FluentWindow
         PainelOnline.Visibility = _atual is null ? Visibility.Collapsed : Visibility.Visible;
         if (_atual is null) return;
 
-        var gemini = _atual == _gemini;
-        AvisoOnline.Title = gemini ? "Dados pessoais (LGPD)" : "Custo e dados pessoais (LGPD)";
-        AvisoOnline.Message = gemini
-            ? "As fotos, com nomes, CPFs e filiação, são enviadas ao Google. No plano GRATUITO do Gemini o Google pode usar o conteúdo para melhorar os produtos dele e pessoas podem revisá-lo. Confirme com o responsável pela LGPD do cartório."
-            : "A API da OpenAI é paga por uso: é preciso colocar créditos em platform.openai.com (sem créditos, a leitura dá erro e nada é cobrado). As fotos são enviadas à OpenAI (EUA); pela política da API não são usadas para treinar modelos, mas podem ficar guardadas até 30 dias. Confirme com o responsável pela LGPD do cartório.";
-        RotuloChave.Text = gemini ? "Chave do Google Gemini" : "Chave da API da OpenAI";
-        DicaChave.Text = gemini
-            ? "Crie de graça em aistudio.google.com → Get API key (só precisa de uma conta Google, sem cartão). Fica salva criptografada só para o seu usuário do Windows."
-            : "Crie em platform.openai.com → API keys (começa com sk-). Fica salva criptografada só para o seu usuário do Windows.";
-        DicaModelo.Text = gemini
-            ? "Deixe “gemini-flash-latest” (sempre o mais recente). Se um modelo for desativado pelo Google, o app escolhe outro sozinho. Clique em Testar para ver a lista."
-            : "“mini” é mais barato; sem “mini” é mais preciso. Clique em Testar para ver os modelos da sua conta.";
+        if (_atual == _gemini)
+        {
+            AvisoOnline.Title = "Dados pessoais (LGPD)";
+            AvisoOnline.Message = "As fotos, com nomes, CPFs e filiação, são enviadas ao Google. No plano GRATUITO do Gemini o Google pode usar o conteúdo para melhorar os produtos dele e pessoas podem revisá-lo. Confirme com o responsável pela LGPD do cartório.";
+            RotuloChave.Text = "Chave do Google Gemini";
+            DicaChave.Text = "Crie de graça em aistudio.google.com → Get API key (só precisa de uma conta Google, sem cartão). Fica salva criptografada só para o seu usuário do Windows.";
+            DicaModelo.Text = "Deixe “gemini-flash-latest” (sempre o mais recente). Se um modelo for desativado pelo Google, o app escolhe outro sozinho. Clique em Testar para ver a lista.";
+        }
+        else if (_atual == _claude)
+        {
+            AvisoOnline.Title = "Custo e dados pessoais (LGPD)";
+            AvisoOnline.Message = "A API da Anthropic é paga por uso: é preciso colocar créditos no Console da Anthropic (sem créditos, a leitura dá erro e nada é cobrado). As fotos, com nomes, CPFs e filiação, são enviadas à Anthropic (EUA); pela política comercial da API, o conteúdo não é usado para treinar modelos. Confirme com o responsável pela LGPD do cartório.";
+            RotuloChave.Text = "Chave da API da Anthropic (Claude)";
+            DicaChave.Text = "Crie no Console da Anthropic (platform.claude.com) → API Keys (começa com sk-ant-). Atenção: a assinatura do Claude.ai (Pro/Max) não serve aqui; a API tem cobrança própria. Fica salva criptografada só para o seu usuário do Windows.";
+            DicaModelo.Text = "“claude-opus-5-5” é o mais preciso (recomendado). “claude-sonnet-5-5” custa a metade e “claude-haiku-5-5” é bem mais barato. Clique em Testar para ver os modelos da sua conta.";
+        }
+        else
+        {
+            AvisoOnline.Title = "Custo e dados pessoais (LGPD)";
+            AvisoOnline.Message = "A API da OpenAI é paga por uso: é preciso colocar créditos em platform.openai.com (sem créditos, a leitura dá erro e nada é cobrado). As fotos são enviadas à OpenAI (EUA); pela política da API não são usadas para treinar modelos, mas podem ficar guardadas até 30 dias. Confirme com o responsável pela LGPD do cartório.";
+            RotuloChave.Text = "Chave da API da OpenAI";
+            DicaChave.Text = "Crie em platform.openai.com → API keys (começa com sk-). Fica salva criptografada só para o seu usuário do Windows.";
+            DicaModelo.Text = "“mini” é mais barato; sem “mini” é mais preciso. Clique em Testar para ver os modelos da sua conta.";
+        }
         NovaChave.Password = _atual.NovaChave;
         ModeloOnline.ItemsSource = _atual.Modelos;
         ModeloOnline.Text = _atual.Modelo;
@@ -103,8 +119,8 @@ public partial class SettingsWindow : FluentWindow
         try
         {
             var chave = provedor.ChaveParaUsar() ?? "";
-            var modelos = provedor == _gemini
-                ? await new GeminiService().TestarChaveAsync(chave)
+            var modelos = provedor == _gemini ? await new GeminiService().TestarChaveAsync(chave)
+                : provedor == _claude ? await new ClaudeService().TestarChaveAsync(chave)
                 : await new ChatGptService().TestarChaveAsync(chave);
             var atual = ModeloOnline.Text;
             if (modelos.Count > 0) { provedor.Modelos = modelos; ModeloOnline.ItemsSource = modelos; }
@@ -153,10 +169,11 @@ public partial class SettingsWindow : FluentWindow
         _config.MotorLeitura = Selecionado?.Motor ?? MotorLeitura.Local;
         _config.ModeloGemini = string.IsNullOrWhiteSpace(_gemini.Modelo) ? AppConfig.ModeloGeminiPadrao : _gemini.Modelo.Trim();
         _config.ModeloChatGpt = string.IsNullOrWhiteSpace(_chatGpt.Modelo) ? AppConfig.ModeloChatGptPadrao : _chatGpt.Modelo.Trim();
+        _config.ModeloClaude = string.IsNullOrWhiteSpace(_claude.Modelo) ? AppConfig.ModeloClaudePadrao : _claude.Modelo.Trim();
 
         if (Selecionado is { } p && string.IsNullOrWhiteSpace(p.ChaveParaUsar()))
         {
-            System.Windows.MessageBox.Show(this, $"Para usar {(p == _gemini ? "o Google Gemini" : "o ChatGPT")}, informe a chave.", Title,
+            System.Windows.MessageBox.Show(this, $"Para usar {(p == _gemini ? "o Google Gemini" : p == _claude ? "o Claude" : "o ChatGPT")}, informe a chave.", Title,
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             NovaChave.Focus();
             return;
@@ -164,7 +181,7 @@ public partial class SettingsWindow : FluentWindow
 
         try
         {
-            foreach (var prov in new[] { _gemini, _chatGpt })
+            foreach (var prov in new[] { _gemini, _chatGpt, _claude })
             {
                 if (prov.Apagar && prov.NovaChave.Trim().Length == 0) prov.Chaves.Remover();
                 if (prov.NovaChave.Trim().Length > 0) prov.Chaves.Salvar(prov.NovaChave);

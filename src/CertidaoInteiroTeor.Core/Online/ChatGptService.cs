@@ -198,46 +198,6 @@ public sealed class ChatGptService(HttpClient? httpClient = null)
             throw new CertidaoException(CertidaoErrorKind.RespostaInvalida, "A resposta do ChatGPT foi cortada por ser longa demais. Envie uma página por vez.");
 
         var texto = mensagem?["content"]?.GetValue<string>();
-        if (string.IsNullOrWhiteSpace(texto))
-            throw new CertidaoException(CertidaoErrorKind.NenhumTextoEncontrado, "O ChatGPT não devolveu texto. Confira se a foto mostra a página do livro.");
-
-        JsonNode dados;
-        try
-        {
-            dados = JsonNode.Parse(texto) ?? throw new JsonException();
-        }
-        catch (JsonException ex)
-        {
-            throw new CertidaoException(CertidaoErrorKind.RespostaInvalida, "Resposta do ChatGPT em formato inesperado. Tente novamente.", ex);
-        }
-
-        string Campo(string nome) => (dados[nome]?.GetValue<string>() ?? "").Trim();
-        var corpo = Campo("texto");
-        var averbacoes = (dados["averbacoes"] as JsonArray ?? [])
-            .Select(a => a?.GetValue<string>()?.Trim() ?? "").Where(a => a.Length > 0).ToList();
-        if (corpo.Length == 0 && averbacoes.Count == 0)
-            throw new CertidaoException(CertidaoErrorKind.NenhumTextoEncontrado, "O ChatGPT não encontrou texto de termo nas fotos.");
-
-        corpo = TermoTextBuilder.JuntarLinhas(corpo.Split('\n'));
-        var ilegiveis = ContarIlegivel(corpo) + averbacoes.Sum(ContarIlegivel);
-
-        // A matrícula continua sendo conferida pelos dígitos verificadores.
-        var matricula = Services.Matricula.Ler(Campo("matricula"));
-        var livro = Campo("livro"); var folha = Campo("folha"); var termo = Campo("termo");
-        if (matricula is not null)
-        {
-            if (!int.TryParse(new string(livro.Where(char.IsDigit).ToArray()), out var l) || l != matricula.Livro) livro = $"{matricula.Livro}-{matricula.LetraLivro}";
-            if (!int.TryParse(folha, out var f) || f != matricula.Folha) folha = matricula.Folha.ToString();
-            if (!int.TryParse(termo, out var t) || t != matricula.Termo) termo = matricula.Termo.ToString();
-        }
-
-        return new TermoLido(livro, folha, termo, corpo, averbacoes, ilegiveis) { Matricula = matricula };
-    }
-
-    private static int ContarIlegivel(string s)
-    {
-        var n = 0;
-        for (var i = s.IndexOf("[ilegível]", StringComparison.OrdinalIgnoreCase); i >= 0; i = s.IndexOf("[ilegível]", i + 1, StringComparison.OrdinalIgnoreCase)) n++;
-        return n;
+        return RespostaTranscricao.Interpretar(texto, "ChatGPT");
     }
 }

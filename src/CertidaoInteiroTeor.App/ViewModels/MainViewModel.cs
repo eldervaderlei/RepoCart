@@ -14,6 +14,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private readonly ImagePreprocessor _imagens = new();
     private readonly LeitorHibrido _ocr = new();
     private readonly ChatGptService _chatGpt = new();
+    private readonly ClaudeService _claude = new();
     private readonly GeminiService _gemini = new();
     private readonly IDialogos _dialogos;
 
@@ -116,6 +117,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         MotorLeitura.Gemini => "Leitura pelo Google Gemini: as fotos são enviadas ao Google.",
         MotorLeitura.ChatGpt => "Leitura pelo ChatGPT: as fotos são enviadas à OpenAI.",
+        MotorLeitura.Claude => "Leitura pelo Claude: as fotos são enviadas à Anthropic.",
         _ => "Tudo é lido neste computador. Nada é enviado para a internet.",
     };
 
@@ -123,6 +125,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         MotorLeitura.Gemini => $"Leitura: Google Gemini ({_config.ModeloGemini})",
         MotorLeitura.ChatGpt => $"Leitura: ChatGPT ({_config.ModeloChatGpt})",
+        MotorLeitura.Claude => $"Leitura: Claude ({_config.ModeloClaude})",
         _ => "Leitura: neste computador",
     };
     public string Status { get => _status; private set => Set(ref _status, value); }
@@ -253,11 +256,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var paginas = Paginas.Select(p => (p.Imagem, Areas: p.Areas.Select(a => a.Pixels).ToList())).ToList();
             var lidos = new List<TermoLido>();
 
-            if (_config.MotorLeitura is MotorLeitura.ChatGpt or MotorLeitura.Gemini)
+            if (_config.MotorLeitura is MotorLeitura.ChatGpt or MotorLeitura.Gemini or MotorLeitura.Claude)
             {
-                var gemini = _config.MotorLeitura == MotorLeitura.Gemini;
-                var nome = gemini ? "Google Gemini" : "ChatGPT";
-                var chave = (gemini ? ApiKeyStore.Gemini() : ApiKeyStore.OpenAi()).Carregar();
+                var motor = _config.MotorLeitura;
+                var nome = motor switch { MotorLeitura.Gemini => "Google Gemini", MotorLeitura.Claude => "Claude", _ => "ChatGPT" };
+                var chave = (motor switch
+                {
+                    MotorLeitura.Gemini => ApiKeyStore.Gemini(),
+                    MotorLeitura.Claude => ApiKeyStore.Claude(),
+                    _ => ApiKeyStore.OpenAi(),
+                }).Carregar();
                 if (string.IsNullOrWhiteSpace(chave))
                     throw new CertidaoException(CertidaoErrorKind.SemChave,
                         $"A leitura está configurada para o {nome}, mas não há chave salva. Abra Configurações.");
@@ -267,16 +275,24 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 // Se o modelo configurado foi aposentado pelo serviço, o app troca sozinho e guarda a escolha.
                 void TrocarModelo(string novo)
                 {
-                    if (gemini) _config.ModeloGemini = novo; else _config.ModeloChatGpt = novo;
+                    switch (motor)
+                    {
+                        case MotorLeitura.Gemini: _config.ModeloGemini = novo; break;
+                        case MotorLeitura.Claude: _config.ModeloClaude = novo; break;
+                        default: _config.ModeloChatGpt = novo; break;
+                    }
                     try { _configService.Salvar(_config); } catch (IOException) { }
                     OnPropertyChanged(nameof(DescricaoMotor));
                     Status = $"Modelo atualizado para {novo}. Lendo…";
                 }
 
                 var andamento = new Progress<string>(m => Status = m);
-                lidos.Add(gemini
-                    ? await _gemini.LerAsync(chave, _config.ModeloGemini, imagens, token, TrocarModelo, andamento)
-                    : await _chatGpt.LerAsync(chave, _config.ModeloChatGpt, imagens, token, TrocarModelo, andamento));
+                lidos.Add(motor switch
+                {
+                    MotorLeitura.Gemini => await _gemini.LerAsync(chave, _config.ModeloGemini, imagens, token, TrocarModelo, andamento),
+                    MotorLeitura.Claude => await _claude.LerAsync(chave, _config.ModeloClaude, imagens, token, TrocarModelo, andamento),
+                    _ => await _chatGpt.LerAsync(chave, _config.ModeloChatGpt, imagens, token, TrocarModelo, andamento),
+                });
             }
             else
             {
@@ -341,11 +357,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var (img, areas) = paginas[i];
             if (areas.Count == 0)
             {
-                lista.Add(new ImagemOnline(img.Jpeg, paginas.Count > 1 ? $"Foto {i + 1} de {paginas.Count}:" : null));
+                lista.Add(new ImagemOnline(ImagePreprocessor.ParaEnvio(img.Jpeg), paginas.Count > 1 ? $"Foto {i + 1} de {paginas.Count}:" : null));
                 continue;
             }
             for (var a = 0; a < areas.Count; a++)
-                lista.Add(new ImagemOnline(_imagens.Recortar(img, areas[a]),
+                lista.Add(new ImagemOnline(ImagePreprocessor.ParaEnvio(_imagens.Recortar(img, areas[a])),
                     a == 0 ? $"Foto {i + 1} — recorte com o TEXTO DO TERMO:" : $"Foto {i + 1} — recorte com a AVERBAÇÃO {a}:"));
         }
         return lista;

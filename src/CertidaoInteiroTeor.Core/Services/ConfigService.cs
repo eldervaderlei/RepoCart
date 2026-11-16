@@ -32,7 +32,8 @@ public sealed class ConfigService
             var json = File.ReadAllText(CaminhoArquivo);
             var config = JsonSerializer.Deserialize<AppConfig>(json, Opcoes) ?? new AppConfig();
             config.ConfiancaMinima = Math.Clamp(config.ConfiancaMinima, 0, 95);
-            if (config.LadoMaximoImagem is < 1000 or > 8000) config.LadoMaximoImagem = 3200;
+            // 3200 era o padrão antigo (reduzia as fotos de celular): passa para a qualidade máxima.
+            if (config.LadoMaximoImagem is < 1000 or > 8000 or 3200) config.LadoMaximoImagem = AppConfig.LadoMaximoImagemPadrao;
             return config;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)

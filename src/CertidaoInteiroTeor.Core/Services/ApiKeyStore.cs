@@ -5,7 +5,7 @@ using System.Text;
 namespace CertidaoInteiroTeor.Core.Services;
 
 /// <summary>
-/// Guarda a chave de um serviço online (OpenAI/ChatGPT ou Google Gemini) criptografada com DPAPI (escopo do usuário do Windows):
+/// Guarda a chave de um serviço online (OpenAI/ChatGPT, Google Gemini ou Anthropic/Claude) criptografada com DPAPI (escopo do usuário do Windows):
 /// só o mesmo usuário, no mesmo computador, consegue ler.
 /// </summary>
 [SupportedOSPlatform("windows")]
@@ -14,7 +14,7 @@ public sealed class ApiKeyStore
     private readonly byte[] _entropia;
     private readonly string _caminho;
 
-    /// <param name="servico">"openai" ou "gemini": cada serviço tem a sua chave.</param>
+    /// <param name="servico">"openai", "gemini" ou "anthropic": cada serviço tem a sua chave.</param>
     public ApiKeyStore(string servico, string? pasta = null)
     {
         _entropia = Encoding.UTF8.GetBytes($"CertidaoInteiroTeor.{servico}.v1");
@@ -23,6 +23,7 @@ public sealed class ApiKeyStore
 
     public static ApiKeyStore OpenAi() => new("openai");
     public static ApiKeyStore Gemini() => new("gemini");
+    public static ApiKeyStore Claude() => new("anthropic");
 
     public bool PossuiChave => File.Exists(_caminho);
 
