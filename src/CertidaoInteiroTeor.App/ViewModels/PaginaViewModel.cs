@@ -20,10 +20,12 @@ public sealed class PaginaViewModel : ObservableObject
     private BitmapImage _bitmap;
     private BitmapImage _miniatura;
     private int _ordem;
+    private string _avisoQualidade = string.Empty;
 
     public PaginaViewModel(PreparedImage imagem)
     {
         _imagem = imagem;
+        Original = imagem;
         _bitmap = CriarBitmap(imagem.Jpeg, null);
         _miniatura = CriarBitmap(imagem.Jpeg, 200);
         Areas.CollectionChanged += (_, _) =>
@@ -42,8 +44,24 @@ public sealed class PaginaViewModel : ObservableObject
             Areas.Clear(); // a foto mudou (girou): as áreas antigas não valem mais
             Bitmap = CriarBitmap(value.Jpeg, null);
             Miniatura = CriarBitmap(value.Jpeg, 200);
+            OnPropertyChanged(nameof(Modificada));
         }
     }
+
+    /// <summary>A foto como foi aberta (para "Voltar à foto original").</summary>
+    public PreparedImage Original { get; }
+
+    /// <summary>Foi girada, cortada ou melhorada.</summary>
+    public bool Modificada => !ReferenceEquals(_imagem, Original);
+
+    /// <summary>Problema de qualidade encontrado ao abrir (tremida, escura, pouca resolução); vazio = foto boa.</summary>
+    public string AvisoQualidade
+    {
+        get => _avisoQualidade;
+        set { if (Set(ref _avisoQualidade, value)) OnPropertyChanged(nameof(TemAvisoQualidade)); }
+    }
+
+    public bool TemAvisoQualidade => _avisoQualidade.Length > 0;
 
     public ObservableCollection<AreaSelecionada> Areas { get; } = [];
 

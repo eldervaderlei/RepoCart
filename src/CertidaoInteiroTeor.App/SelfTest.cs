@@ -27,6 +27,11 @@ internal static class SelfTest
 
             if (TextFormatter.RemoverBarras("166 / , Inga // Ela") != "166, Inga Ela") return 4;
 
+            // Qualidade da foto: avaliar, melhorar e cortar (operações de imagem no Windows)
+            if (!MelhoriaImagem.Avaliar(imagem).Boa && MelhoriaImagem.Avaliar(imagem).Tremida) return 8;
+            if (MelhoriaImagem.Melhorar(imagem).Jpeg.Length == 0) return 9;
+            _ = MelhoriaImagem.CortarEEndireitar(imagem);
+
             // Conferência de Mandados: motor de regras (JavaScript) embutido funcionando
             var conf = ConferenciaMandado.Motor.Analisar("divorcio",
                 "MANDADO DE AVERBAÇÃO. A presente sentença servirá como mandado. Transitou em julgado em 10/01/2025.");

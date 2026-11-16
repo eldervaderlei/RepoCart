@@ -19,7 +19,7 @@
                     <Border.Effect>
                         <DropShadowEffect BlurRadius="18" ShadowDepth="2" Opacity="0.25" />
                     </Border.Effect>
-                    <Image x:Name="Imagem" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <Image x:Name="Imagem" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality" UseLayoutRounding="True" SnapsToDevicePixels="True" />
                 </Border>
                 <Canvas x:Name="CamadaAreas" Background="Transparent" />
             </Grid>

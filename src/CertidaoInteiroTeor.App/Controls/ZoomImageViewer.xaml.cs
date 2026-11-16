@@ -118,6 +118,14 @@ public partial class ZoomImageViewer : UserControl
 
     private double ZoomAtual => Escala.ScaleX;
 
+    /// <summary>
+    /// Escala de tela do Windows (1,25 = 125%). A imagem é posicionada em unidades do WPF; para que
+    /// "100%" seja 1 pixel da foto = 1 pixel da tela (nítido), o zoom real é dividido por esta escala.
+    /// </summary>
+    private double EscalaTela => Math.Max(1, VisualTreeHelper.GetDpi(this).DpiScaleX);
+
+    private double ZoomUmParaUm => 1 / EscalaTela;
+
     private void DefinirZoom(double zoom, Point? pontoFixo = null)
     {
         zoom = Math.Clamp(zoom, ZoomMinimo, ZoomMaximo);
@@ -127,7 +135,7 @@ public partial class ZoomImageViewer : UserControl
         var conteudoY = (Rolagem.VerticalOffset + ponto.Y) / anterior;
 
         Escala.ScaleX = Escala.ScaleY = zoom;
-        Percentual.Text = $"{zoom * 100:0}%";
+        Percentual.Text = $"{zoom * EscalaTela * 100:0}%";
         Rolagem.UpdateLayout();
         Rolagem.ScrollToHorizontalOffset(conteudoX * zoom - ponto.X);
         Rolagem.ScrollToVerticalOffset(conteudoY * zoom - ponto.Y);
@@ -138,7 +146,7 @@ public partial class ZoomImageViewer : UserControl
     {
         if (Source is null || Rolagem.ActualWidth <= 0 || TamanhoImagemLargura <= 0) return;
         var zoom = Math.Min((Rolagem.ActualWidth - 40) / TamanhoImagemLargura, (Rolagem.ActualHeight - 40) / TamanhoImagemAltura);
-        DefinirZoom(Math.Min(zoom, 1));
+        DefinirZoom(Math.Min(zoom, ZoomUmParaUm));
         _ajustarAutomaticamente = true;
     }
 
@@ -173,7 +181,7 @@ public partial class ZoomImageViewer : UserControl
         if (e.ClickCount == 2)
         {
             _ajustarAutomaticamente = false;
-            if (ZoomAtual < 0.99) DefinirZoom(1, e.GetPosition(Rolagem)); else Ajustar();
+            if (ZoomAtual < ZoomUmParaUm * 0.99) DefinirZoom(ZoomUmParaUm, e.GetPosition(Rolagem)); else Ajustar();
             e.Handled = true;
             return;
         }

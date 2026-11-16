@@ -91,6 +91,12 @@
                             </ToggleButton>
                             <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon Eraser24}" ToolTip="Apagar as áreas marcadas nesta foto" Command="{Binding LimparAreasCommand}" />
                             <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon ArrowRotateClockwise24}" ToolTip="Girar 90°" Command="{Binding GirarCommand}" />
+                            <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon Crop24}" Command="{Binding CortarPaginaCommand}"
+                                       ToolTip="Cortar e endireitar: acha a folha na foto, tira a mesa em volta e corrige a foto tirada de lado (como um app de digitalização)" />
+                            <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon ImageEdit24}" Command="{Binding MelhorarImagemCommand}"
+                                       ToolTip="Melhorar imagem: fundo branco, letras com mais contraste e nitidez (bom para livro antigo, tinta apagada ou papel amarelado)" />
+                            <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding RestaurarOriginalCommand}"
+                                       ToolTip="Voltar à foto original (desfaz girar, cortar e melhorar)" />
                             <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon ImageAdd24}" ToolTip="Adicionar fotos (Ctrl+O)" Command="{Binding AdicionarFotosCommand}" />
                         </StackPanel>
                     </DockPanel>
@@ -177,6 +183,13 @@
                                         </Border>
                                         <Border VerticalAlignment="Bottom" Background="#B3000000" Padding="4,1">
                                             <TextBlock Text="{Binding ResumoAreas}" Foreground="White" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                        </Border>
+                                        <!-- Aviso de qualidade (foto tremida, escura ou com pouca resolução) -->
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="4" CornerRadius="9" Width="18" Height="18"
+                                                Background="#C47A00" ToolTip="{Binding AvisoQualidade}"
+                                                Visibility="{Binding TemAvisoQualidade, Converter={StaticResource BoolParaVisibilidade}}">
+                                            <TextBlock Text="!" Foreground="White" FontSize="12" FontWeight="Bold"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
                                         </Border>
                                     </Grid>
                                 </DataTemplate>

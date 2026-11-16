@@ -51,6 +51,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         MoverAcimaCommand = new RelayCommand(() => Mover(-1), () => !Ocupado && PaginaSelecionada is not null && Paginas.IndexOf(PaginaSelecionada) > 0);
         MoverAbaixoCommand = new RelayCommand(() => Mover(1), () => !Ocupado && PaginaSelecionada is not null && Paginas.IndexOf(PaginaSelecionada) < Paginas.Count - 1);
         GirarCommand = new RelayCommand(Girar, () => !Ocupado && PaginaSelecionada is not null);
+        CortarPaginaCommand = new RelayCommand(() => _ = CortarPaginaAsync(), () => !Ocupado && PaginaSelecionada is not null);
+        MelhorarImagemCommand = new RelayCommand(() => _ = MelhorarImagemAsync(), () => !Ocupado && PaginaSelecionada is not null);
+        RestaurarOriginalCommand = new RelayCommand(RestaurarOriginal, () => !Ocupado && PaginaSelecionada?.Modificada == true);
         LimparAreasCommand = new RelayCommand(() => PaginaSelecionada?.Areas.Clear(), () => !Ocupado && PaginaSelecionada?.Areas.Count > 0);
         LerCommand = new RelayCommand(() => _ = LerAsync(), () => !Ocupado && Paginas.Count > 0);
         CancelarCommand = new RelayCommand(() => _cancelamento?.Cancel(), () => Ocupado);
@@ -136,6 +139,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public RelayCommand MoverAcimaCommand { get; }
     public RelayCommand MoverAbaixoCommand { get; }
     public RelayCommand GirarCommand { get; }
+    public RelayCommand CortarPaginaCommand { get; }
+    public RelayCommand MelhorarImagemCommand { get; }
+    public RelayCommand RestaurarOriginalCommand { get; }
     public RelayCommand LimparAreasCommand { get; }
     public RelayCommand LerCommand { get; }
     public RelayCommand CancelarCommand { get; }
@@ -152,6 +158,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                              .Select(Path.GetFileName).ToList();
         var erros = new List<string>();
         var pequenas = new List<string>();
+        var ruins = new List<string>();
         // Páginas de PDF viram imagens temporárias; a pasta é apagada logo depois (podem ter dados pessoais).
         var pastaPdf = Path.Combine(Path.GetTempPath(), "CartorioSuite", Guid.NewGuid().ToString("N"));
         Ocupado = true;
@@ -206,8 +213,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     {
                         var lado = _config.LadoMaximoImagem;
                         var preparada = await Task.Run(() => _imagens.Preparar(caminho, lado));
+                        var qualidade = await Task.Run(() => MelhoriaImagem.Avaliar(preparada, ehPdf));
                         AdicionarImagem(preparada);
-                        if (!ehPdf && Math.Max(preparada.Largura, preparada.Altura) < 2500) pequenas.Add(preparada.NomeOriginal);
+                        Paginas[^1].AvisoQualidade = qualidade.Boa ? string.Empty : "A foto " + qualidade.Aviso + ".";
+                        if (qualidade.PoucaResolucao) pequenas.Add(preparada.NomeOriginal);
+                        if (qualidade.Tremida || qualidade.Escura)
+                            ruins.Add($"\"{preparada.NomeOriginal}\" {string.Join(" e ", qualidade.Problemas().Where(p => !p.StartsWith("tem pouca")))}");
                     }
                     catch (CertidaoException ex) { erros.Add(ex.Message); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -224,13 +235,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             try { if (Directory.Exists(pastaPdf)) Directory.Delete(pastaPdf, true); } catch { /* o Windows limpa a pasta temporária depois */ }
         }
 
+        var houveFalha = erros.Count > 0 || ignorados.Count > 0;
         if (ignorados.Count > 0) erros.Add("Formato não suportado: " + string.Join(", ", ignorados));
         if (pequenas.Count > 0)
             erros.Add($"Foto com pouca resolução ({string.Join(", ", pequenas)}). A leitura fica bem pior. " +
                       "Use a foto ORIGINAL da câmera: o WhatsApp reduz e comprime as fotos. Passe pelo cabo USB, Google Fotos/Drive, " +
                       "e-mail, ou no WhatsApp envie como \"Documento\" (não como foto).");
+        if (ruins.Count > 0)
+            erros.Add(string.Join("\n", ruins.Select(r => "• " + r + ".")) +
+                      "\nO ideal é tirar a foto de novo: celular paralelo à página, luz forte sem flash, tocar na tela para focar e segurar firme. " +
+                      "Se não der, use “Melhorar imagem” (acima da foto).");
         if (erros.Count > 0)
-            await _dialogos.ErroAsync(pequenas.Count == erros.Count ? "Atenção à qualidade da foto" : "Alguns arquivos não foram abertos", string.Join("\n\n", erros));
+            await _dialogos.ErroAsync(houveFalha ? "Alguns arquivos não foram abertos" : "Atenção à qualidade da foto", string.Join("\n\n", erros));
     }
 
     public void AdicionarImagem(PreparedImage imagem)
@@ -441,6 +457,61 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (PaginaSelecionada is null) return;
         PaginaSelecionada.Imagem = _imagens.Girar90(PaginaSelecionada.Imagem);
+    }
+
+    /// <summary>Acha a folha na foto, corta a mesa em volta e corrige a perspectiva (como um app de digitalização).</summary>
+    private async Task CortarPaginaAsync()
+    {
+        if (PaginaSelecionada is not { } pagina) return;
+        Ocupado = true;
+        Status = "Procurando a borda da página…";
+        try
+        {
+            var cortada = await Task.Run(() => MelhoriaImagem.CortarEEndireitar(pagina.Imagem));
+            if (cortada is null)
+            {
+                await _dialogos.ErroAsync("Cortar e endireitar",
+                    "Não encontrei a borda da página nesta foto. Isso acontece quando a página já ocupa a foto inteira " +
+                    "ou quando o fundo (mesa) é claro como o papel. Dica: fotografe sobre uma superfície escura. " +
+                    "Você também pode usar “Marcar área” para indicar o termo.");
+                return;
+            }
+            pagina.Imagem = cortada;
+            _dialogos.Notificar("Página cortada e endireitada. Se não ficou bom, use “Voltar à foto original”.");
+        }
+        finally
+        {
+            Status = string.Empty;
+            Ocupado = false;
+        }
+    }
+
+    /// <summary>Fundo branco uniforme, letras com mais contraste e nitidez, leve correção de inclinação.</summary>
+    private async Task MelhorarImagemAsync()
+    {
+        if (PaginaSelecionada is not { } pagina) return;
+        Ocupado = true;
+        Status = "Melhorando a imagem…";
+        try
+        {
+            pagina.Imagem = await Task.Run(() => MelhoriaImagem.Melhorar(pagina.Imagem));
+            pagina.AvisoQualidade = string.Empty;
+            _dialogos.Notificar("Imagem melhorada. Confira se as letras ficaram legíveis; se piorou, use “Voltar à foto original”.");
+        }
+        catch (ImageMagick.MagickException)
+        {
+            await _dialogos.ErroAsync("Melhorar imagem", "Não foi possível melhorar esta imagem.");
+        }
+        finally
+        {
+            Status = string.Empty;
+            Ocupado = false;
+        }
+    }
+
+    private void RestaurarOriginal()
+    {
+        if (PaginaSelecionada is { Modificada: true } pagina) pagina.Imagem = pagina.Original;
     }
 
     private void Renumerar()

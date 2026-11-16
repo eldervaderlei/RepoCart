@@ -50,6 +50,15 @@ public sealed class ImagePreprocessor
         {
             using var imagem = new MagickImage(dados);
 
+            // Foto JPEG que já está "em pé" e no tamanho permitido: fica exatamente como saiu da
+            // câmera (sem recompressão). Só os metadados (EXIF/GPS) são removidos, sem tocar na imagem.
+            if (imagem.Format is MagickFormat.Jpeg or MagickFormat.Jpg
+                && imagem.Orientation is Orientation.TopLeft or Orientation.Undefined
+                && imagem.ColorSpace is ColorSpace.sRGB or ColorSpace.RGB or ColorSpace.Gray
+                && Math.Max(imagem.Width, imagem.Height) <= ladoMaximo
+                && MelhoriaImagem.RemoverMetadadosSemPerda(dados) is { } original)
+                return new PreparedImage(nome, original, (int)imagem.Width, (int)imagem.Height);
+
             imagem.AutoOrient();                 // aplica a orientação EXIF (foto de celular)
             imagem.Strip();                      // remove EXIF/GPS e demais metadados
             imagem.ColorSpace = ColorSpace.sRGB;
