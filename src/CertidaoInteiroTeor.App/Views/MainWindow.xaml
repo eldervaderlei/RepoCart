@@ -75,12 +75,17 @@
                     </Grid.RowDefinitions>
 
                     <!-- Cabeçalho + ferramentas -->
-                    <DockPanel Grid.Row="0" Margin="16,14,12,10">
-                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                    <!-- Título e ferramentas em colunas separadas: nunca se sobrepõem, mesmo em telas pequenas -->
+                    <Grid Grid.Row="0" Margin="16,14,12,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,8,0">
                             <Border Style="{StaticResource Passo}"><TextBlock Text="1" Style="{StaticResource TextoPasso}" /></Border>
-                            <TextBlock Text="Fotos da página" Style="{StaticResource TituloCartao}" />
+                            <TextBlock Text="Fotos" Style="{StaticResource TituloCartao}" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                                     Visibility="{Binding TemFotos, Converter={StaticResource BoolParaVisibilidade}}">
                             <ToggleButton x:Name="BotaoArea" IsChecked="{Binding SelecionandoArea}" Padding="10,5" Margin="4,0,0,0"
                                           ToolTip="Marcar na foto a área do termo (e das averbações). Sem marcação, a página inteira é lida.">
@@ -99,7 +104,7 @@
                                        ToolTip="Voltar à foto original (desfaz girar, cortar e melhorar)" />
                             <ui:Button Style="{StaticResource BotaoFerramenta}" Icon="{ui:SymbolIcon ImageAdd24}" ToolTip="Adicionar fotos (Ctrl+O)" Command="{Binding AdicionarFotosCommand}" />
                         </StackPanel>
-                    </DockPanel>
+                    </Grid>
 
                     <!-- Área central: zona de soltar OU foto -->
                     <Grid Grid.Row="1" Margin="16,0,16,0">
