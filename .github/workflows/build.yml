@@ -59,6 +59,15 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Autoteste falhou com código $($p.ExitCode)" }
           Write-Host "Autoteste OK"
 
+      # Segundo leitor offline: o OCR do Windows precisa do pacote de português (o computador
+      # do cartório em pt-BR já tem). Aqui instalamos para testar; se falhar, segue sem ele.
+      - name: Instalar OCR do Windows em português
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Get-WindowsCapability -Online | Where-Object Name -like 'Language.OCR*pt-BR*' | Add-WindowsCapability -Online | Out-Null
+          Get-WindowsCapability -Online | Where-Object Name -like 'Language.OCR*pt*' | Format-Table Name, State
+
       - name: Capturas de tela
         shell: pwsh
         run: |

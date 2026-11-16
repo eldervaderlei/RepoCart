@@ -319,6 +319,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 Status = "Preparando o leitor de texto…";
                 await App.InicializacaoOcr;
                 var confianca = _config.ConfiancaMinima;
+                _paginasPeloWindows = 0;
                 for (var i = 0; i < paginas.Count; i++)
                 {
                     Status = paginas.Count == 1 ? "Lendo a foto…" : $"Lendo a foto {i + 1} de {paginas.Count}…";
@@ -347,11 +348,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _temLeitura = true;
             RegerarTexto();
 
-            _dialogos.Notificar(Livro.Length == 0 || Folha.Length == 0 || Termo.Length == 0
+            var aviso = Livro.Length == 0 || Folha.Length == 0 || Termo.Length == 0
                 ? "Leitura concluída. Preencha Livro, Folha e Termo e confira o texto com a foto."
                 : _matricula is not null
                     ? "Leitura concluída. Matrícula conferida pelos dígitos verificadores. Confira o texto com a foto."
-                    : "Leitura concluída. Confira o texto palavra por palavra com a foto.");
+                    : "Leitura concluída. Confira o texto palavra por palavra com a foto.";
+            if (_config.MotorLeitura == MotorLeitura.Local && _paginasPeloWindows > 0)
+                aviso += " (O leitor do Windows leu melhor e foi usado.)";
+            _dialogos.Notificar(aviso);
         }
         catch (OperationCanceledException)
         {
@@ -394,6 +398,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         // Livro de impressora matricial (letras feitas de pontinhos): une os pontos antes de ler.
         // Só para a leitura; a foto na tela continua a mesma. Medido numa página real: 21% → 81% de acerto.
         if (MelhoriaImagem.PareceImpressaoMatricial(img)) img = MelhoriaImagem.UnirPontosMatricial(img);
+
+        var principal = LerPaginaPrincipal(img, areas, confianca, token);
+        // Segundo leitor offline (OCR do Windows): fica a leitura com mais palavras reais em português.
+        var windows = Services.LeitorWindows.Ler(img, areas, confianca, token);
+        var (escolhida, usouWindows) = PontuacaoLeitura.Escolher(principal, windows);
+        if (usouWindows) Interlocked.Increment(ref _paginasPeloWindows);
+        return escolhida;
+    }
+
+    private int _paginasPeloWindows;
+
+    private TermoLido LerPaginaPrincipal(PreparedImage img, List<Retangulo> areas, int confianca, CancellationToken token)
+    {
 
         if (areas.Count == 0)
             return TermoTextBuilder.Montar(_ocr.Ler(img, null, token), null, confianca, filtrarColunaPrincipal: true);

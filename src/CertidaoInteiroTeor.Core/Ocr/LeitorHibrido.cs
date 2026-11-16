@@ -27,6 +27,8 @@ public sealed class LeitorHibrido : IDisposable
         public static int LadoMaximoDeteccao { get; set; } = (int)EnvD("CIT_DET", 3200);
         public static bool Nitidez { get; set; } = Env("CIT_NITIDEZ", false);
         public static bool Endireitar { get; set; } = Env("CIT_DESKEW", false);
+        /// <summary>Só para medições: caminho de outro modelo de detecção de linhas (ONNX).</summary>
+        public static string? ModeloDeteccao { get; set; } = Environment.GetEnvironmentVariable("CIT_DET_MODELO");
         public static bool Resgate { get; set; } = Env("CIT_RESGATE", false);
         /// <summary>Lado maior com que a foto é lida: fotos menores são ampliadas (até 2×) até este tamanho.</summary>
         public static int LadoAlvo { get; set; } = (int)EnvD("CIT_ALVO", 3200);
@@ -561,7 +563,7 @@ public sealed class LeitorHibrido : IDisposable
                 var m = OcrRuntime.PastaModelosPaddle;
                 var paddle = new RapidOcr();
                 paddle.InitModels(
-                    Path.Combine(m, "ch_PP-OCRv5_mobile_det.onnx"),
+                    Ajustes.ModeloDeteccao ?? Path.Combine(m, "ch_PP-OCRv5_mobile_det.onnx"),
                     Path.Combine(m, "ch_PP-LCNet_x0_25_textline_ori_cls_mobile.onnx"),
                     Path.Combine(m, "latin_PP-OCRv5_rec_mobile_infer.onnx"),
                     Path.Combine(m, "ppocrv5_latin_dict.txt"));

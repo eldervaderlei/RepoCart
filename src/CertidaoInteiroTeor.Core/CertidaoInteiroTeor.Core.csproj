@@ -25,6 +25,8 @@
     <!-- Modelos de certidão (layout do cartório, sem dados pessoais): gerados por tests/tools/gerar_modelos.py -->
     <EmbeddedResource Include="Modelos\*.docx" LogicalName="modelos.%(Filename).docx" />
     <EmbeddedResource Include="Ocr\por.traineddata" LogicalName="ocr.tessdata.por.traineddata" />
+    <!-- Palavras em português (extraídas do por.traineddata do Tesseract, Apache-2.0): nota das leituras -->
+    <EmbeddedResource Include="Recursos\palavras_pt.txt.gz" LogicalName="palavras_pt.txt.gz" />
     <!-- Modelos PaddleOCR PP-OCRv5 (detecção de linhas + reconhecimento latino), Apache-2.0 -->
     <EmbeddedResource Include="$(NuGetPackageRoot)rapidocrnet\4.2.0\models\v5\*.*" LogicalName="ocr.paddle.%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(NuGetPackageRoot)tesseract\$(TesseractVersao)\x64\*.dll" LogicalName="ocr.native.%(Filename)%(Extension)" />

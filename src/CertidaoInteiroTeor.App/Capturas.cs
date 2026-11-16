@@ -35,6 +35,13 @@ internal static class Capturas
             await Esperar(1500);
             Salvar(janela, Path.Combine(pasta, "01-inicio.png"));
 
+            // Relatório do segundo leitor offline (OCR do Windows) nesta máquina do CI.
+            var demo = new ImagePreprocessor().Preparar(Recursos.PaginaDemo(), "pagina_demo.jpg", 3200);
+            var lidoWindows = await Task.Run(() => Services.LeitorWindows.Ler(demo, [], 45, CancellationToken.None));
+            File.WriteAllText(Path.Combine(pasta, "leitor-windows.txt"),
+                $"Disponível: {Services.LeitorWindows.Disponivel} ({Services.LeitorWindows.Idioma})\n" +
+                (lidoWindows is null ? "(sem leitura)" : $"Livro={lidoWindows.Livro} Folha={lidoWindows.Folha} Termo={lidoWindows.Termo}\nNota={PontuacaoLeitura.Calcular(lidoWindows):0.0}\n{lidoWindows.Corpo}"));
+
             var vm = janela.ViewModel;
             vm.AdicionarImagem(new ImagePreprocessor().Preparar(Recursos.PaginaDemo(), "pagina_demo.jpg", 3200));
             await Esperar(1200);
