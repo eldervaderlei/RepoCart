@@ -120,14 +120,87 @@ public static class MelhoriaImagem
         return (cinza, w, h);
     }
 
+    // ------------------------------------------------------------------ impressão matricial
+
+    /// <summary>Acima disto, a tinta está em pontinhos soltos: texto de impressora matricial.</summary>
+    public const double LimiarMatricial = 0.20; // medido: matricial 0,38–0,47; laser 0,02–0,05
+
+    /// <summary>
+    /// Fração da tinta que está em pontinhos isolados (componentes escuros bem pequenos), medida
+    /// numa cópia de 2000 px. Impressora matricial: as letras são feitas de pontos → valor alto.
+    /// Laser/jato de tinta/manuscrito: traços contínuos → valor baixo.
+    /// </summary>
+    public static double FracaoTintaEmPontos(PreparedImage imagem)
+    {
+        using var img = new MagickImage(imagem.Jpeg);
+        img.Grayscale();
+        using (var fundo = img.Clone())
+        {
+            fundo.Resize(new Percentage(10));
+            fundo.Blur(0, 6);
+            fundo.Resize(img.Width, img.Height);
+            img.Composite(fundo, CompositeOperator.DivideSrc); // papel fica branco por igual
+        }
+        var (g, w, h) = Cinza(img, 2000);
+        const int Escuro = 150;      // depois de igualar o fundo: tinta fica bem abaixo disto
+        const int PontoMaximo = 12;  // pixels: maior que isto já é traço de letra
+        var visto = new bool[w * h];
+        var fila = new Stack<int>();
+        long tintaTotal = 0, tintaEmPontos = 0;
+        for (var inicio = 0; inicio < g.Length; inicio++)
+        {
+            if (visto[inicio] || g[inicio] >= Escuro) continue;
+            var tamanho = 0;
+            visto[inicio] = true; fila.Push(inicio);
+            while (fila.Count > 0)
+            {
+                var p = fila.Pop(); tamanho++;
+                int x = p % w, y = p / w;
+                for (var dy = -1; dy <= 1; dy++)
+                    for (var dx = -1; dx <= 1; dx++)
+                    {
+                        int nx = x + dx, ny = y + dy;
+                        if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                        var q = ny * w + nx;
+                        if (!visto[q] && g[q] < Escuro) { visto[q] = true; fila.Push(q); }
+                    }
+            }
+            // Componentes enormes (bordas, sombra, mesa) não são texto.
+            if (tamanho > w * h / 50) continue;
+            tintaTotal += tamanho;
+            if (tamanho <= PontoMaximo) tintaEmPontos += tamanho;
+        }
+        return tintaTotal == 0 ? 0 : (double)tintaEmPontos / tintaTotal;
+    }
+
+    public static bool PareceImpressaoMatricial(PreparedImage imagem) => FracaoTintaEmPontos(imagem) >= LimiarMatricial;
+
+    /// <summary>
+    /// Une os pontinhos da impressão matricial em traços contínuos (desfoque leve, proporcional ao
+    /// tamanho da foto). Medido numa página real: leitura local de 21% para 81% de acerto.
+    /// </summary>
+    public static PreparedImage UnirPontosMatricial(PreparedImage imagem)
+    {
+        using var img = new MagickImage(imagem.Jpeg);
+        img.Grayscale();
+        img.Blur(0, 1.5 * Math.Max(img.Width, img.Height) / 2000.0);
+        img.Quality = ImagePreprocessor.QualidadeMaxima;
+        return imagem with { Jpeg = img.ToByteArray(MagickFormat.Jpeg) };
+    }
+
     // ------------------------------------------------------------------ melhorar imagem
 
     /// <summary>
     /// "Melhorar imagem": tons de cinza, fundo do papel uniforme e branco (tira sombra e papel
-    /// amarelado), contraste nas letras, nitidez e correção de leve inclinação.
+    /// amarelado), contraste nas letras, nitidez e correção de leve inclinação. Em texto de
+    /// impressora matricial, apenas une os pontinhos das letras.
     /// </summary>
     public static PreparedImage Melhorar(PreparedImage imagem)
     {
+        // Impressora matricial: clarear o fundo apaga os pontinhos fracos (medido: 21% → 5% de acerto).
+        // O que funciona é só unir os pontos (21% → 81%).
+        if (PareceImpressaoMatricial(imagem)) return UnirPontosMatricial(imagem);
+
         using var img = new MagickImage(imagem.Jpeg);
         img.Grayscale();
         using (var fundo = img.Clone())

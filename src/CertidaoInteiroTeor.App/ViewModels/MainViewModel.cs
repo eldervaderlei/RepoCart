@@ -203,7 +203,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         continue;
                     }
                 }
-                else if (ImagePreprocessor.ExtensaoSuportada(arquivo)) imagens = [arquivo];
+                else if (ImagePreprocessor.ExtensaoSuportada(arquivo))
+                {
+                    imagens = [arquivo];
+                    if (Paginas.Count == 0) _folhaDoPdf = null; // começou com foto comum: folha vem da leitura
+                }
                 else continue;
 
                 foreach (var caminho in imagens)
@@ -331,7 +335,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _corpo = corpo;
             _averbacoes = lidos.SelectMany(l => l.Averbacoes).ToList();
             _livro = lidos.Select(l => l.Livro).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
-            _folha = lidos.Select(l => l.Folha).FirstOrDefault(v => v.Length > 0) ?? _folhaDoPdf ?? string.Empty;
+            // A folha escolhida na janela do PDF vale mais que a lida pelo OCR (o número pequeno do
+            // cabeçalho costuma ser lido errado: em páginas reais saiu 247 para a folha 42).
+            _folha = _folhaDoPdf ?? lidos.Select(l => l.Folha).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
             _termo = lidos.Select(l => l.Termo).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
             _matricula = lidos.Select(l => l.Matricula).FirstOrDefault(m => m is not null);
             OnPropertyChanged(nameof(Livro));
@@ -385,6 +391,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private TermoLido LerPagina(PreparedImage img, List<Retangulo> areas, int confianca, CancellationToken token)
     {
+        // Livro de impressora matricial (letras feitas de pontinhos): une os pontos antes de ler.
+        // Só para a leitura; a foto na tela continua a mesma. Medido numa página real: 21% → 81% de acerto.
+        if (MelhoriaImagem.PareceImpressaoMatricial(img)) img = MelhoriaImagem.UnirPontosMatricial(img);
+
         if (areas.Count == 0)
             return TermoTextBuilder.Montar(_ocr.Ler(img, null, token), null, confianca, filtrarColunaPrincipal: true);
 
@@ -439,6 +449,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Paginas.Remove(PaginaSelecionada);
         Renumerar();
         PaginaSelecionada = Paginas.Count == 0 ? null : Paginas[Math.Min(indice, Paginas.Count - 1)];
+        if (Paginas.Count == 0) _folhaDoPdf = null; // sem fotos, a folha do PDF anterior não vale mais
     }
 
     private void Mover(int delta)
