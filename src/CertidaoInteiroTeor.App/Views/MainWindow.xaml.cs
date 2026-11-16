@@ -114,6 +114,12 @@ public partial class MainWindow : FluentWindow, IDialogos
         return dlg.ShowDialog(this) == true ? dlg.FileNames : [];
     }
 
+    public EscolhaPaginasPdf? EscolherPaginasPdf(Services.DocumentoPdf pdf)
+    {
+        var janela = new EscolherPaginasPdfWindow(pdf) { Owner = this };
+        return janela.ShowDialog() == true ? janela.Resultado : null;
+    }
+
     public string? EscolherDestinoDocx(string nomeSugerido)
     {
         var dlg = new SaveFileDialog

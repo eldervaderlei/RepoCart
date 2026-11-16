@@ -21,6 +21,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private PaginaViewModel? _paginaSelecionada;
     private string _texto = string.Empty;
     private string _livro = string.Empty, _folha = string.Empty, _termo = string.Empty;
+    /// <summary>Folha escolhida na janela de páginas do PDF (usada se a leitura não achar a folha).</summary>
+    private string? _folhaDoPdf;
     private string _corpo = string.Empty;
     private IReadOnlyList<string> _averbacoes = [];
     private Matricula? _matricula;
@@ -161,10 +163,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     Status = $"Abrindo o PDF {Path.GetFileName(arquivo)}…";
                     try
                     {
-                        var progresso = new Progress<(int Pagina, int Total)>(p =>
-                            Status = $"Abrindo {Path.GetFileName(arquivo)}: página {p.Pagina} de {p.Total}…");
-                        imagens = await Services.PdfParaImagens.RenderizarAsync(arquivo, pastaPdf, progresso);
-                        if (imagens.Count == 0) erros.Add($"O PDF \"{Path.GetFileName(arquivo)}\" não tem páginas.");
+                        using var pdf = await Services.DocumentoPdf.AbrirAsync(arquivo);
+                        if (pdf.Paginas == 0)
+                        {
+                            erros.Add($"O PDF \"{pdf.Nome}\" não tem páginas.");
+                            continue;
+                        }
+                        // Livro escaneado com várias folhas: o escrevente escolhe a(s) página(s) da folha desejada.
+                        var escolha = pdf.Paginas == 1
+                            ? new Views.EscolhaPaginasPdf([0], new Dictionary<int, string>(), null)
+                            : _dialogos.EscolherPaginasPdf(pdf);
+                        if (escolha is null) continue;
+                        var salvas = new List<string>();
+                        foreach (var indice in escolha.Paginas)
+                        {
+                            Status = $"Abrindo {pdf.Nome}: página {indice + 1} ({salvas.Count + 1} de {escolha.Paginas.Count})…";
+                            salvas.Add(await pdf.SalvarPaginaAsync(indice, pastaPdf, escolha.Rotulos.GetValueOrDefault(indice)));
+                        }
+                        imagens = salvas;
+                        if (escolha.Folha is not null)
+                        {
+                            _folhaDoPdf = escolha.Folha;
+                            if (Folha.Length == 0) Folha = escolha.Folha;
+                        }
                     }
                     catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
                     {
@@ -278,7 +299,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _corpo = corpo;
             _averbacoes = lidos.SelectMany(l => l.Averbacoes).ToList();
             _livro = lidos.Select(l => l.Livro).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
-            _folha = lidos.Select(l => l.Folha).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
+            _folha = lidos.Select(l => l.Folha).FirstOrDefault(v => v.Length > 0) ?? _folhaDoPdf ?? string.Empty;
             _termo = lidos.Select(l => l.Termo).FirstOrDefault(v => v.Length > 0) ?? string.Empty;
             _matricula = lidos.Select(l => l.Matricula).FirstOrDefault(m => m is not null);
             OnPropertyChanged(nameof(Livro));
@@ -425,6 +446,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _averbacoes = [];
         _ultimoTextoGerado = string.Empty;
         _livro = _folha = _termo = string.Empty;
+        _folhaDoPdf = null;
         _matricula = null;
         _ultimosDados = null;
         OnPropertyChanged(nameof(Livro));

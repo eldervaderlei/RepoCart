@@ -76,13 +76,19 @@ internal static class Capturas
             Salvar(cfg, Path.Combine(pasta, "08-configuracoes-chatgpt.png"));
             cfg.Close();
 
-            // PDF na Certidão de Inteiro Teor (amostra fictícia do repositório)
+            // PDF na Certidão de Inteiro Teor: janela de escolha das páginas/folhas (amostra fictícia do repositório)
             var pdf = Path.GetFullPath(Path.Combine("tests", "ConferenciaMandado", "amostras", "mandado-escaneado.pdf"));
             if (File.Exists(pdf))
             {
-                await vm.AdicionarArquivosAsync([pdf]);
-                await Esperar(1500);
-                Salvar(janela, Path.Combine(pasta, "09-pdf-na-certidao.png"));
+                using var doc = await Services.DocumentoPdf.AbrirAsync(pdf);
+                var escolha = new EscolherPaginasPdfWindow(doc) { Owner = janela };
+                escolha.Show();
+                escolha.PrimeiraFolha.Text = "150";
+                escolha.FolhaProcurada.Text = "151";
+                escolha.IrParaFolha();
+                await Esperar(2500);
+                Salvar(escolha, Path.Combine(pasta, "09-escolher-paginas-pdf.png"));
+                escolha.Close();
             }
         }
         catch (Exception ex)

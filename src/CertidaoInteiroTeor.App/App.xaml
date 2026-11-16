@@ -15,6 +15,7 @@
             <conv:InverterVisibilidade x:Key="InverterVisibilidade" />
             <conv:MaiorQueZeroParaVisibilidade x:Key="MaiorQueZeroParaVisibilidade" />
             <conv:NuloParaOculto x:Key="NuloParaOculto" />
+            <conv:NuloParaVisivel x:Key="NuloParaVisivel" />
             <conv:MaiorQueZeroParaBool x:Key="MaiorQueZeroParaBool" />
             <conv:CorMotor x:Key="CorMotor" />
 

@@ -1,0 +1,117 @@
+<ui:FluentWindow x:Class="CertidaoInteiroTeor.App.Views.EscolherPaginasPdfWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Escolher páginas do PDF" Width="1000" Height="720" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+        Background="{DynamicResource ApplicationBackgroundBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar x:Name="Titulo" Grid.Row="0" Title="Escolher páginas do PDF" ShowMinimize="False" />
+
+        <!-- Folhas: numeração do livro x páginas do PDF -->
+        <Border Grid.Row="1" Style="{StaticResource Cartao}" Margin="20,4,20,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Folha da 1ª página do PDF" Style="{StaticResource TextoSecundario}" Margin="2,0,0,4" />
+                    <ui:TextBox x:Name="PrimeiraFolha" Width="150" PlaceholderText="ex.: 150" TextChanged="AoMudarNumeracao" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Cada folha no PDF tem" Style="{StaticResource TextoSecundario}" Margin="2,0,0,4" />
+                    <ComboBox x:Name="PaginasPorFolha" Width="220" SelectionChanged="AoMudarNumeracao">
+                        <ComboBoxItem Content="1 página (só frente)" />
+                        <ComboBoxItem Content="2 páginas (frente e verso)" />
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="Ir para a folha" Style="{StaticResource TextoSecundario}" Margin="2,0,0,4" />
+                    <StackPanel Orientation="Horizontal">
+                        <ui:TextBox x:Name="FolhaProcurada" Width="150" PlaceholderText="ex.: 151" KeyDown="AoTeclarFolha" />
+                        <ui:Button Content="Selecionar folha" Appearance="Primary" Icon="{ui:SymbolIcon Search24}"
+                                   Margin="8,0,0,0" Padding="12,7" Click="AoIrParaFolha" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock x:Name="Aviso" Grid.Row="1" Grid.ColumnSpan="5" Margin="2,10,0,0" Style="{StaticResource TextoSecundario}"
+                           Text="Informe a folha da 1ª página para ver o número da folha em cada página. Clique nas páginas para marcar ou desmarcar." />
+            </Grid>
+        </Border>
+
+        <!-- Miniaturas -->
+        <ScrollViewer x:Name="Rolagem" Grid.Row="2" Margin="20,0,8,0" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="Lista">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border x:Name="Moldura" Width="172" Margin="0,0,12,12" Padding="8" CornerRadius="8" Cursor="Hand"
+                                BorderThickness="2" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                                MouseLeftButtonUp="AoClicarPagina" ToolTip="Clique para marcar ou desmarcar">
+                            <StackPanel>
+                                <Grid Height="200">
+                                    <Image Source="{Binding Imagem}" Stretch="Uniform" />
+                                    <ui:ProgressRing IsIndeterminate="True" Width="28" Height="28"
+                                                     Visibility="{Binding Imagem, Converter={StaticResource NuloParaVisivel}}" />
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,2,2,0" CornerRadius="11"
+                                            Width="22" Height="22" Background="{DynamicResource AccentFillColorDefaultBrush}"
+                                            Visibility="{Binding Selecionada, Converter={StaticResource BoolParaVisibilidade}}">
+                                        <ui:SymbolIcon Symbol="Checkmark16" Foreground="White" FontSize="14" />
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{Binding Titulo}" FontWeight="SemiBold" Margin="2,8,0,0"
+                                           Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                <TextBlock Text="{Binding Detalhe}" FontSize="12" Margin="2,2,0,0" Style="{StaticResource TextoSecundario}" />
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Selecionada}" Value="True">
+                                <Setter TargetName="Moldura" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <Border Grid.Row="3" Padding="20,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+            <DockPanel>
+                <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
+                    <TextBlock x:Name="Contagem" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <ui:Button Content="Limpar seleção" Appearance="Transparent" Margin="12,0,0,0" Padding="8,6" Click="AoLimparSelecao" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <ui:Button Content="Cancelar" Margin="0,0,8,0" Padding="16,8" IsCancel="True" Click="AoCancelar" />
+                    <ui:Button Content="Usar todas as páginas" Margin="0,0,8,0" Padding="16,8" Click="AoUsarTodas" />
+                    <ui:Button x:Name="BotaoUsar" Content="Usar páginas marcadas" Appearance="Primary" Icon="{ui:SymbolIcon Checkmark24}"
+                               Padding="16,8" IsDefault="True" Click="AoUsarMarcadas" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+    </Grid>
+</ui:FluentWindow>
