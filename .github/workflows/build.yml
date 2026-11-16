@@ -64,16 +64,6 @@ jobs:
           name: CartorioSuite-win-x64
           path: publish/CartorioSuite.exe
 
-      # Segundo leitor offline: o OCR do Windows precisa do pacote de português (o computador
-      # do cartório em pt-BR já tem). Aqui instalamos para testar; se falhar, segue sem ele.
-      - name: Instalar OCR do Windows em português
-        continue-on-error: true
-        timeout-minutes: 6   # o Windows Update às vezes demora demais: aí segue sem ele
-        shell: pwsh
-        run: |
-          Get-WindowsCapability -Online | Where-Object Name -like 'Language.OCR*pt-BR*' | Add-WindowsCapability -Online | Out-Null
-          Get-WindowsCapability -Online | Where-Object Name -like 'Language.OCR*pt*' | Format-Table Name, State
-
       - name: Capturas de tela
         shell: pwsh
         run: |
