@@ -49,20 +49,25 @@ public static partial class TermoTextBuilder
         // O termo começa no cabeçalho "Livro ... Folha ... Termo ...": o que está acima dele na foto
         // (teclado, mesa, número da folha) não faz parte do termo.
         var iCabecalho = linhas.FindIndex(l => ContarChaves(l.Texto) >= 2);
+        // Cabeçalho só no começo da página (no meio do texto é citação de outro registro).
+        if (iCabecalho > Math.Max(6, linhas.Count / 4) && !RotuloComDoisPontos().IsMatch(linhas[iCabecalho].Texto)) iCabecalho = -1;
         if (iCabecalho > 0) linhas = linhas.Skip(iCabecalho).ToList();
 
         var ilegiveis = 0;
         var corpoLinhas = new List<string>();
-        foreach (var linha in linhas)
+        var limiteCabecalho = Math.Max(6, linhas.Count / 4);
+        for (var iLinha = 0; iLinha < linhas.Count; iLinha++)
         {
+            var linha = linhas[iLinha];
+            var podeSerCabecalho = iLinha <= limiteCabecalho || RotuloComDoisPontos().IsMatch(linha.Texto);
             // Linha do cabeçalho: o "Livro: X Folha: Y Termo: Z" é refeito pelo app, mas o que vem
             // depois do termo (DN, códigos) faz parte do registro e é mantido.
-            if (ContarChaves(linha.Texto) >= 2 && RestoDoCabecalho(linha) is { } resto)
+            if (podeSerCabecalho && ContarChaves(linha.Texto) >= 2 && RestoDoCabecalho(linha) is { } resto)
             {
                 if (resto.Palavras.Count > 0) corpoLinhas.Add(TextoComIlegiveis(resto, confiancaMinima, ref ilegiveis));
                 continue;
             }
-            if (LinhaIgnorada(linha)) continue;
+            if (LinhaIgnorada(linha, podeSerCabecalho)) continue;
             corpoLinhas.Add(AcabamentoTexto.Linha(TextoComIlegiveis(linha, confiancaMinima, ref ilegiveis)));
         }
 
@@ -167,7 +172,7 @@ public static partial class TermoTextBuilder
         return null;
     }
 
-    private static bool LinhaIgnorada(OcrLinha linha)
+    private static bool LinhaIgnorada(OcrLinha linha, bool podeSerCabecalho = true)
     {
         var texto = linha.Texto.Trim();
         if (texto.Length == 0) return true;
@@ -176,7 +181,8 @@ public static partial class TermoTextBuilder
         if (SoNumerosOuSimbolos().IsMatch(texto) && !texto.Contains('/')) return true; // nº da folha, nº do termo na vertical
 
         // Linha de cabeçalho "Livro ... Folha ... Termo ..." (os valores vão para o cabeçalho padronizado).
-        var chaves = (RegexLivroTolerante().IsMatch(texto) ? 1 : 0) + (RegexFolhaTolerante().IsMatch(texto) ? 1 : 0) + (RegexTermoTolerante().IsMatch(texto) ? 1 : 0);
+        var chaves = !podeSerCabecalho ? 0 :
+            (RegexLivroTolerante().IsMatch(texto) ? 1 : 0) + (RegexFolhaTolerante().IsMatch(texto) ? 1 : 0) + (RegexTermoTolerante().IsMatch(texto) ? 1 : 0);
         if (chaves >= 2 && texto.Length < 90) return true;
         // Pedaço do cabeçalho lido pela metade ("... Termo: 57357"): curto, com "Livro/Folha/Termo:" e número.
         if (chaves >= 1 && texto.Length < 45 && texto.Contains(':') && texto.Any(char.IsDigit)) return true;
@@ -257,16 +263,35 @@ public static partial class TermoTextBuilder
     /// preenchido quando há concordância. Sem concordância o campo fica vazio para o escrevente digitar
     /// (é melhor do que preencher um número errado).
     /// </summary>
+    [GeneratedRegex(@"\b(?:Livro|Folha|Termo)\s*:", RegexOptions.IgnoreCase)]
+    private static partial Regex RotuloComDoisPontos();
+
+    /// <summary>Linha no terço de cima da área lida (onde fica o cabeçalho do termo).</summary>
+    private static Func<OcrLinha, bool> NoTopo(IReadOnlyList<OcrLinha> linhas)
+    {
+        var comCaixa = linhas.Where(l => l.Palavras.Count > 0).ToList();
+        if (comCaixa.Count == 0) return _ => true;
+        double y0 = comCaixa.Min(l => l.Caixa.Y), y1 = comCaixa.Max(l => l.Caixa.Base);
+        return l => l.Palavras.Count == 0 || l.Caixa.CentroY <= y0 + (y1 - y0) * 0.35;
+    }
+
     public static (string Livro, string Folha, string Termo, Matricula? Matricula) ExtrairLivroFolhaTermo(IReadOnlyList<OcrLinha> linhas)
     {
         var livros = new List<string>(); var folhas = new List<string>(); var termos = new List<string>();
         var textos = linhas.SelectMany(l => new[] { l.Texto }.Concat(l.Alternativas)).Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
+        // "Livro/Folha/Termo" no meio do texto (ex.: óbito "conforme livro 108, folha 101, termo 26.450")
+        // não é o cabeçalho: só valem as linhas do alto da página ou escritas como rótulo ("Livro:").
+        var doCabecalho = linhas.Where(NoTopo(linhas)).SelectMany(l => new[] { l.Texto }.Concat(l.Alternativas))
+            .Concat(textos.Where(t => RotuloComDoisPontos().IsMatch(t))).ToHashSet();
 
         foreach (var t in textos)
         {
-            foreach (Match m in RegexLivroTolerante().Matches(t)) livros.Add(Regex.Replace(m.Groups[1].Value.Trim(), @"\s+", " ").ToUpperInvariant());
-            foreach (Match m in RegexFolhaTolerante().Matches(t)) folhas.Add(m.Groups[1].Value);
-            foreach (Match m in RegexTermoTolerante().Matches(t)) termos.Add(m.Groups[1].Value);
+            if (doCabecalho.Contains(t))
+            {
+                foreach (Match m in RegexLivroTolerante().Matches(t)) livros.Add(Regex.Replace(m.Groups[1].Value.Trim(), @"\s+", " ").ToUpperInvariant());
+                foreach (Match m in RegexFolhaTolerante().Matches(t)) folhas.Add(m.Groups[1].Value);
+                foreach (Match m in RegexTermoTolerante().Matches(t)) termos.Add(m.Groups[1].Value);
+            }
 
             if (RegexMatricula().IsMatch(t) || PareceMatricula(t))
             {

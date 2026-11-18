@@ -219,6 +219,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         var preparada = await Task.Run(() => _imagens.Preparar(caminho, lado));
                         var qualidade = await Task.Run(() => MelhoriaImagem.Avaliar(preparada, ehPdf));
                         AdicionarImagem(preparada);
+                        // Melhoria automática (recorte, luz, contraste, inclinação). A original fica guardada:
+                        // na leitura, as duas são lidas e fica a melhor.
+                        if (_config.MelhorarFotoAutomaticamente)
+                        {
+                            Status = $"Melhorando {Path.GetFileName(caminho)}…";
+                            var pagina = Paginas[^1];
+                            if (await Task.Run(() => MelhoriaImagem.MelhorarAutomaticamente(preparada)) is { } melhorada)
+                                pagina.Imagem = melhorada;
+                        }
                         Paginas[^1].AvisoQualidade = qualidade.Boa ? string.Empty : "A foto " + qualidade.Aviso + ".";
                         if (qualidade.PoucaResolucao) pequenas.Add(preparada.NomeOriginal);
                         if (qualidade.Tremida || qualidade.Escura)
@@ -274,6 +283,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         try
         {
             var paginas = Paginas.Select(p => (p.Imagem, Areas: p.Areas.Select(a => a.Pixels).ToList())).ToList();
+            var originais = Paginas.Select(p => p.Original).ToList();
             var lidos = new List<TermoLido>();
 
             if (_config.MotorLeitura is MotorLeitura.ChatGpt or MotorLeitura.Gemini or MotorLeitura.Claude)
@@ -324,7 +334,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 {
                     Status = paginas.Count == 1 ? "Lendo a foto…" : $"Lendo a foto {i + 1} de {paginas.Count}…";
                     var (img, areas) = paginas[i];
-                    lidos.Add(await Task.Run(() => LerPagina(img, areas, confianca, token), token));
+                    var original = originais[i];
+                    lidos.Add(await Task.Run(() => LerPagina(img, original, areas, confianca, token), token));
                 }
             }
 
@@ -393,11 +404,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         return lista;
     }
 
-    private TermoLido LerPagina(PreparedImage img, List<Retangulo> areas, int confianca, CancellationToken token)
+    private TermoLido LerPagina(PreparedImage img, PreparedImage? original, List<Retangulo> areas, int confianca, CancellationToken token)
     {
         // Mesmas etapas do teste com fotos reais: matricial (pontos unidos, se ler melhor) e segundo
         // leitor offline (OCR do Windows), ficando sempre com a leitura de mais palavras reais.
-        var r = LeituraPagina.Ler(_ocr, img, areas, confianca,
+        var r = LeituraPagina.LerComparando(_ocr, img, original, areas, confianca,
             imagem => Services.LeitorWindows.Ler(imagem, areas, confianca, token), token);
         if (r.UsouSegundoLeitor) Interlocked.Increment(ref _paginasPeloWindows);
         return r.Lido;

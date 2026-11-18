@@ -43,6 +43,7 @@ public partial class SettingsWindow : FluentWindow
         Fechamento.Text = _config.TextoFechamento;
         Confianca.Value = _config.ConfiancaMinima;
         RemoverBarrasPadrao.IsChecked = _config.RemoverBarrasPorPadrao;
+        MelhorarFotoAuto.IsChecked = _config.MelhorarFotoAutomaticamente;
         CaminhoConfig.Text = $"As configurações ficam em {configService.CaminhoArquivo}";
 
         MotorLocal.IsChecked = _config.MotorLeitura == MotorLeitura.Local;
@@ -166,6 +167,7 @@ public partial class SettingsWindow : FluentWindow
         _config.TextoFechamento = Fechamento.Text.Trim();
         _config.ConfiancaMinima = (int)Confianca.Value;
         _config.RemoverBarrasPorPadrao = RemoverBarrasPadrao.IsChecked == true;
+        _config.MelhorarFotoAutomaticamente = MelhorarFotoAuto.IsChecked == true;
         _config.MotorLeitura = Selecionado?.Motor ?? MotorLeitura.Local;
         _config.ModeloGemini = string.IsNullOrWhiteSpace(_gemini.Modelo) ? AppConfig.ModeloGeminiPadrao : _gemini.Modelo.Trim();
         _config.ModeloChatGpt = string.IsNullOrWhiteSpace(_chatGpt.Modelo) ? AppConfig.ModeloChatGptPadrao : _chatGpt.Modelo.Trim();

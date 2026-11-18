@@ -223,6 +223,18 @@ public static class MelhoriaImagem
         return imagem with { Jpeg = img.ToByteArray(MagickFormat.Jpeg), Largura = (int)img.Width, Altura = (int)img.Height };
     }
 
+    /// <summary>
+    /// Melhoria automática ao abrir a foto: recorta/endireita a página (se achar a borda) e, se não
+    /// for impressão matricial, uniformiza a luz, dá contraste e nitidez e corrige a inclinação.
+    /// Devolve null quando não há nada a melhorar com segurança.
+    /// </summary>
+    public static PreparedImage? MelhorarAutomaticamente(PreparedImage imagem)
+    {
+        var atual = CortarEEndireitar(imagem) ?? imagem;
+        if (!PareceImpressaoMatricial(atual)) atual = Melhorar(atual);
+        return ReferenceEquals(atual, imagem) ? null : atual with { NomeOriginal = imagem.NomeOriginal };
+    }
+
     // ------------------------------------------------------------------ cortar e endireitar
 
     /// <summary>Cantos da página encontrados na foto (em pixels da foto), no sentido horário a partir do canto superior esquerdo.</summary>

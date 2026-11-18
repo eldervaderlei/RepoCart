@@ -46,6 +46,12 @@ public sealed class AppConfig
     /// <summary>Palavras com confiança abaixo deste valor (0–100) viram [ilegível].</summary>
     public int ConfiancaMinima { get; set; } = 45;
 
+    /// <summary>
+    /// Ao abrir a foto, recorta a página e corrige luz, contraste e inclinação. Na leitura, a foto
+    /// original também é lida e fica o melhor resultado.
+    /// </summary>
+    public bool MelhorarFotoAutomaticamente { get; set; } = true;
+
     /// <summary>Checkbox "Remover barras" vem marcado ao abrir o programa?</summary>
     public bool RemoverBarrasPorPadrao { get; set; } = true;
 
