@@ -63,24 +63,25 @@ public static partial class TermoTextBuilder
                 continue;
             }
             if (LinhaIgnorada(linha)) continue;
-            corpoLinhas.Add(TextoComIlegiveis(linha, confiancaMinima, ref ilegiveis));
+            corpoLinhas.Add(AcabamentoTexto.Linha(TextoComIlegiveis(linha, confiancaMinima, ref ilegiveis)));
         }
 
         var averbacoes = new List<string>();
         if (verticais.Count > 0)
         {
-            var anotacao = JuntarLinhas(verticais.Where(l => !LinhaIgnorada(l)).Select(l => TextoComIlegiveis(l, confiancaMinima, ref ilegiveis)));
+            var anotacao = AcabamentoTexto.Paragrafo(JuntarLinhas(verticais.Where(l => !LinhaIgnorada(l))
+                .Select(l => AcabamentoTexto.Linha(TextoComIlegiveis(l, confiancaMinima, ref ilegiveis)))), cortarNoSubscrevo: false);
             if (anotacao.Length > 0) averbacoes.Add(anotacao);
         }
         foreach (var area in areasAverbacao ?? [])
         {
             var linhasArea = OrdenarEmLinhasDeLeitura(area).Where(l => !LinhaIgnorada(l))
-                .Select(l => TextoComIlegiveis(l, confiancaMinima, ref ilegiveis)).ToList();
-            var paragrafo = JuntarLinhas(linhasArea);
+                .Select(l => AcabamentoTexto.Linha(TextoComIlegiveis(l, confiancaMinima, ref ilegiveis))).ToList();
+            var paragrafo = AcabamentoTexto.Paragrafo(JuntarLinhas(linhasArea), cortarNoSubscrevo: false);
             if (paragrafo.Length > 0) averbacoes.Add(paragrafo);
         }
 
-        return new TermoLido(livro, folha, termo, JuntarLinhas(corpoLinhas), averbacoes, ilegiveis) { Matricula = matricula };
+        return new TermoLido(livro, folha, termo, AcabamentoTexto.Paragrafo(JuntarLinhas(corpoLinhas)), averbacoes, ilegiveis) { Matricula = matricula };
     }
 
     /// <summary>"Livro: X Folha: Y Termo: Z" — primeira linha do termo transcrito.</summary>
@@ -171,6 +172,7 @@ public static partial class TermoTextBuilder
         var texto = linha.Texto.Trim();
         if (texto.Length == 0) return true;
         if (RegexMatricula().IsMatch(texto) || RegexSelo().IsMatch(texto) || PareceMatricula(texto)) return true;
+        if (AcabamentoTexto.LinhaDeRodape(texto)) return true; // emolumentos, selo de consulta, "RASCUNHO"
         if (SoNumerosOuSimbolos().IsMatch(texto) && !texto.Contains('/')) return true; // nº da folha, nº do termo na vertical
 
         // Linha de cabeçalho "Livro ... Folha ... Termo ..." (os valores vão para o cabeçalho padronizado).

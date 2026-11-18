@@ -31,7 +31,8 @@ public static class RespostaTranscricao
         if (corpo.Length == 0 && averbacoes.Count == 0)
             throw new CertidaoException(CertidaoErrorKind.NenhumTextoEncontrado, $"O {servico} não encontrou texto de termo nas fotos.");
 
-        corpo = TermoTextBuilder.JuntarLinhas(corpo.Split('\n'));
+        corpo = AcabamentoTexto.Paragrafo(TermoTextBuilder.JuntarLinhas(corpo.Split('\n')));
+        averbacoes = averbacoes.Select(a => AcabamentoTexto.Paragrafo(a, cortarNoSubscrevo: false)).Where(a => a.Length > 0).ToList();
         var ilegiveis = ContarIlegivel(corpo) + averbacoes.Sum(ContarIlegivel);
 
         // A matrícula continua sendo conferida pelos dígitos verificadores.

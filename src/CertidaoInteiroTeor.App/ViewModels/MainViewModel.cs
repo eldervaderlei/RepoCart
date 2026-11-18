@@ -395,30 +395,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private TermoLido LerPagina(PreparedImage img, List<Retangulo> areas, int confianca, CancellationToken token)
     {
-        // Livro de impressora matricial (letras feitas de pontinhos): une os pontos antes de ler.
-        // Só para a leitura; a foto na tela continua a mesma. Medido numa página real: 21% → 81% de acerto.
-        if (MelhoriaImagem.PareceImpressaoMatricial(img)) img = MelhoriaImagem.UnirPontosMatricial(img);
-
-        var principal = LerPaginaPrincipal(img, areas, confianca, token);
-        // Segundo leitor offline (OCR do Windows): fica a leitura com mais palavras reais em português.
-        var windows = Services.LeitorWindows.Ler(img, areas, confianca, token);
-        var (escolhida, usouWindows) = PontuacaoLeitura.Escolher(principal, windows);
-        if (usouWindows) Interlocked.Increment(ref _paginasPeloWindows);
-        return escolhida;
+        // Mesmas etapas do teste com fotos reais: matricial (pontos unidos, se ler melhor) e segundo
+        // leitor offline (OCR do Windows), ficando sempre com a leitura de mais palavras reais.
+        var r = LeituraPagina.Ler(_ocr, img, areas, confianca,
+            imagem => Services.LeitorWindows.Ler(imagem, areas, confianca, token), token);
+        if (r.UsouSegundoLeitor) Interlocked.Increment(ref _paginasPeloWindows);
+        return r.Lido;
     }
 
     private int _paginasPeloWindows;
-
-    private TermoLido LerPaginaPrincipal(PreparedImage img, List<Retangulo> areas, int confianca, CancellationToken token)
-    {
-
-        if (areas.Count == 0)
-            return TermoTextBuilder.Montar(_ocr.Ler(img, null, token), null, confianca, filtrarColunaPrincipal: true);
-
-        var termo = _ocr.Ler(img, areas[0], token);
-        var averbacoes = areas.Skip(1).Select(a => _ocr.Ler(img, a, token)).ToList();
-        return TermoTextBuilder.Montar(termo, averbacoes, confianca, filtrarColunaPrincipal: false);
-    }
 
     private string CabecalhoAtual => TermoTextBuilder.Cabecalho(Livro, Folha, Termo);
 

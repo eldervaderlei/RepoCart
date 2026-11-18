@@ -141,6 +141,10 @@ public static class MelhoriaImagem
             fundo.Resize(img.Width, img.Height);
             img.Composite(fundo, CompositeOperator.DivideSrc); // papel fica branco por igual
         }
+        // Sempre no mesmo tamanho (2000 px, ampliando fotos pequenas): em foto de baixa resolução,
+        // a compressão quebra as letras em pedacinhos que, sem ampliar, pareceriam pontos.
+        if (Math.Max(img.Width, img.Height) < 2000)
+            img.Resize(new MagickGeometry(2000, 2000) { Greater = false, Less = true });
         var (g, w, h) = Cinza(img, 2000);
         const int Escuro = 150;      // depois de igualar o fundo: tinta fica bem abaixo disto
         const int PontoMaximo = 12;  // pixels: maior que isto já é traço de letra

@@ -45,14 +45,18 @@ public sealed class LeitorHibrido : IDisposable
     private RapidOcr? _paddle;
     private TesseractEngine? _tesseract;
 
-    public IReadOnlyList<OcrLinha> Ler(PreparedImage imagem, Retangulo? area = null, CancellationToken cancelamento = default)
+    public IReadOnlyList<OcrLinha> Ler(PreparedImage imagem, Retangulo? area = null, CancellationToken cancelamento = default) =>
+        Ler(imagem, area, Ajustes.Endireitar, cancelamento);
+
+    /// <param name="endireitar">Corrige a inclinação da página antes de ler (foto tirada de lado).</param>
+    public IReadOnlyList<OcrLinha> Ler(PreparedImage imagem, Retangulo? area, bool endireitar, CancellationToken cancelamento = default)
     {
         lock (_trava)
         {
             IniciarMotores();
             try
             {
-                return LerInterno(imagem, area, cancelamento);
+                return LerInterno(imagem, area, endireitar, cancelamento);
             }
             catch (MagickException ex)
             {
@@ -61,7 +65,7 @@ public sealed class LeitorHibrido : IDisposable
         }
     }
 
-    private List<OcrLinha> LerInterno(PreparedImage imagem, Retangulo? area, CancellationToken ct)
+    private List<OcrLinha> LerInterno(PreparedImage imagem, Retangulo? area, bool endireitar, CancellationToken ct)
     {
         using var cinza = new MagickImage(imagem.Jpeg);
         if (area is { } a)
@@ -90,7 +94,7 @@ public sealed class LeitorHibrido : IDisposable
             cinza.Level(new Percentage(10), new Percentage(95));
         }
         if (Ajustes.Nitidez) cinza.UnsharpMask(0, 1.2, 1.0, 0.02);
-        if (Ajustes.Endireitar)
+        if (endireitar)
         {
             cinza.BackgroundColor = MagickColors.White;
             cinza.Deskew(new Percentage(40));
