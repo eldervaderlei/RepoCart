@@ -19,6 +19,8 @@ public partial class MainWindow : FluentWindow, IDialogos
     public MainWindow(ConfigService configService, AppConfig config)
     {
         InitializeComponent();
+        // A versão no título: para saber qual está instalada sem abrir as Configurações
+        BarraTitulo.Title = $"Cartório Suite {Atualizador.VersaoTexto}  ·  Registro Civil de Betim/MG";
         _configService = configService;
         ViewModel = new MainViewModel(configService, config, this);
         DataContext = ViewModel;

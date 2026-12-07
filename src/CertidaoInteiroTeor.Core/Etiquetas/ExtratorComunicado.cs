@@ -358,15 +358,23 @@ public static partial class ExtratorComunicado
         {
             var trecho = t.Substring(k.Index + k.Length, Math.Min(220, t.Length - k.Index - k.Length));
             var m = rx.Match(trecho);
-            if (m.Success && m.Index < 60 && PareceNome(LimparNome(m.Groups[1].Value)) && PareceNome(LimparNome(m.Groups[2].Value)))
+            if (m.Success && m.Index < 60 && !EhFiliacao(t, k.Index + k.Length + m.Index)
+                && PareceNome(LimparNome(m.Groups[1].Value)) && PareceNome(LimparNome(m.Groups[2].Value)))
                 return (LimparNome(m.Groups[1].Value), LimparNome(m.Groups[2].Value));
         }
         foreach (Match m in rx.Matches(t))
         {
             string a = LimparNome(m.Groups[1].Value), b = LimparNome(m.Groups[2].Value);
-            if (PareceNome(a) && PareceNome(b)) return (a, b);
+            if (PareceNome(a) && PareceNome(b) && !EhFiliacao(t, m.Index)) return (a, b);
         }
         return null;
+    }
+
+    /// <summary>"filha de ANTONIO ADÃO DOS SANTOS e CONCEIÇÃO …": são os pais, não o casal.</summary>
+    private static bool EhFiliacao(string t, int inicio)
+    {
+        var antes = t.Substring(Math.Max(0, inicio - 80), Math.Min(80, inicio));
+        return Regex.IsMatch(antes, @"(?:filh[oa]s?|pais|genitores|neto|neta)\s*(?:de|d[oa]s?|:)?\s*(?:[A-ZÀ-Ý'][A-ZÀ-Ý']*\s*){0,6}$", Op);
     }
 
     private static string? NovoNome(string t) =>
@@ -435,16 +443,19 @@ public static partial class ExtratorComunicado
         // 2) "Livro …, folha …, termo …" perto da palavra do tipo
         (string, string, string)? melhor = null;
         var pontos = int.MinValue;
-        foreach (Match m in RxLft.Matches(t))
+        // "Livro B-45, folha 120, termo 15432" e também o jeito da CRC: "livro B número 0101, folhas 183F, termo 0029573"
+        var candidatos = RxLft.Matches(t).Select(m => (m, Lft: (Livro: FormatarLivro(m.Groups["l"].Value), Folha: m.Groups["f"].Value.Replace(" ", ""), Termo: m.Groups["t"].Value.Replace(".", ""))))
+            .Concat(RxLftCrc.Matches(t).Select(m => (m, Lft: LftDe(m))));
+        foreach (var (m, achado) in candidatos)
         {
-            var livro = FormatarLivro(m.Groups["l"].Value);
+            var livro = achado.Livro;
             var contexto = SemAcento(t.Substring(Math.Max(0, m.Index - 200), Math.Min(200, m.Index))).ToUpperInvariant();
             var p = 0;
             if (palavra.Length > 0 && contexto.Contains(palavra)) p += 3;
             if (palavra != "NASCIMENTO" && contexto.LastIndexOf("NASCIMENTO") > Math.Max(contexto.LastIndexOf(palavra.Length > 0 ? palavra : "#"), 0)) p -= 2;
             var letra = Regex.Match(livro, @"[A-E](-AUX)?$").Value;
             if (letra.Length > 0) p += LetraCombina(letra, tipos) ? 2 : -3;
-            if (p > pontos) { pontos = p; melhor = (livro, m.Groups["f"].Value.Replace(" ", ""), m.Groups["t"].Value.Replace(".", "")); }
+            if (p > pontos) { pontos = p; melhor = achado; }
         }
 
         if (mat is not null && (melhor is null || pontos < 2))

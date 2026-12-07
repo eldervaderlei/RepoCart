@@ -24,7 +24,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="Cartório Suite  ·  Registro Civil de Betim/MG">
+        <ui:TitleBar x:Name="BarraTitulo" Grid.Row="0" Title="Cartório Suite  ·  Registro Civil de Betim/MG">
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="BookOpen24" />
             </ui:TitleBar.Icon>

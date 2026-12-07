@@ -112,3 +112,26 @@ public class ComunicacaoCrcTests
         Assert.Null(ExtratorComunicado.LerCrc("COMUNICAÇÃO DE ÓBITO de JOSÉ DA SILVA SANTOS"));
     }
 }
+
+public class ComunicacaoForaDoPadraoTests
+{
+    [Fact]
+    public void SemCodigoDaCrc_NaoPegaOsPaisComoCasal_EAchaLivroNumero()
+    {
+        // mesmo texto de comunicação, mas sem o cabeçalho da CRC (cai no extrator comum)
+        const string doc = """
+            Aos 28/02/2009 no livro B número 0101, folhas 183F, termo 0029573 foi lavrado o assento de casamento civil de:
+            PEDRO FICTICIO DOS SANTOS, o qual continuou com o mesmo nome, e ANA EXEMPLO DOS SANTOS, a qual
+            continuou com o mesmo nome.
+            Ela registrada nesse registro civil no livro A número 41, às folhas 283, sob número 28156, filha de JOSÉ EXEMPLO
+            DOS SANTOS e MARIA EXEMPLO SANTOS, nascida aos 16/09/1971.
+            """;
+        var s = ExtratorComunicado.Extrair(doc, ModeloComunicado.Padrao, new DateTime(2026, 12, 7));
+        Assert.Equal("Casamento", s.Modelo);
+        Assert.Equal("101 B", s.Campos["Livro"]);
+        Assert.Equal("183", s.Campos["Folha"]);
+        Assert.Equal("29573", s.Campos["Termo"]);
+        Assert.DoesNotContain("MARIA EXEMPLO SANTOS", s.Campos.Values);
+        Assert.NotEqual("DOS SANTOS", s.Campos.GetValueOrDefault("Registrado(a)"));
+    }
+}
