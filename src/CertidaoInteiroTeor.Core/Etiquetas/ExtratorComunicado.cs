@@ -112,8 +112,9 @@ public static class ExtratorComunicado
             case "Restabelecimento da sociedade conjugal":
             case "Nulidade do casamento":
             {
-                var partes = mandado?.Partes ?? [];
-                var par = partes.Count >= 2 ? (A: partes[0], B: partes[1]) : Par(t, @"div[óo]rcio\s+(?:do\s+casal|de|entre)|casal|c[ôo]njuges|requerentes|partes|separa[çc][ãa]o\s+(?:do\s+casal|de)");
+                var proprio = Par(t, @"div[óo]rcio\s+(?:do\s+casal|de|entre)|casal|c[ôo]njuges|requerentes|partes|separa[çc][ãa]o\s+(?:do\s+casal|de)");
+                var partes = (mandado?.Partes ?? []).Select(p => Completar(p, t)).ToList();
+                var par = partes.Count >= 2 ? (A: partes[0], B: partes[1]) : proprio;
                 Por("Cônjuge 1", par?.A);
                 Por("Cônjuge 2", par?.B);
                 var (opcao, novo) = SituacaoDoNome(plano, t, mandado);
@@ -125,19 +126,22 @@ public static class ExtratorComunicado
                 Por("Nº do processo", mandado?.Processo);
                 Por("Livro", mandado?.Livro is { Length: > 0 } l ? FormatarLivro(l) : null);
                 Por("Folha", mandado?.Folha);
-                Por("Termo", mandado?.Termo);
+                Por("Termo", mandado?.Termo?.Replace(".", ""));
                 Por("Cartório", mandado?.Cartorio);
                 break;
             }
             case "Interdição":
             case "Substituição de curador":
             {
-                var interditado = mandado?.Interditado is { Length: > 0 } i ? i
-                    : Rotulo(t, @"interditad[oa]|interditand[oa]|curatelad[oa]")
-                      ?? NomeApos(t, @"interdi[çc][ãa]o\s+de|curatela\s+de|em\s+face\s+de|encargo\s+de\s+curador[a]?(?:\(a\))?\s+de|curador[a]?(?:\(a\))?\s+de");
-                var curador = mandado?.Curador is { Length: > 0 } c ? c
-                    : Rotulo(t, @"curador[a]?(?:\(a\))?")
-                      ?? NomeApos(t, @"nome(?:io|ado|ada|ando)\s+(?:como\s+)?(?:(?:seu|sua)\s+)?curador[a]?(?:\(a\))?(?:\s+(?:definitiv[oa]|provis[óo]ri[oa]))?(?:\s+(?:o|a)\b)?(?:\s+(?:requerente|autor[a]?)\b)?|compareceu|curador[a]?(?:\(a\))?\s+(?:definitiv[oa]\s+)?(?:(?:o|a|o\s+sr\.?|a\s+sra\.?)\s+)?(?=[A-ZÀ-Ý]{2})");
+                // O que o extrator acha tem preferência; os dados da Conferência só completam
+                var interditado = Rotulo(t, @"interditad[oa]|interditand[oa]|curatelad[oa]")
+                      ?? NomeApos(t, @"interdi[çc][ãa]o\s+de|curatela\s+de|em\s+face\s+de|encargo\s+de\s+curador[a]?(?:\(a\))?\s+de|curador[a]?(?:\(a\))?\s+de")
+                      ?? NuloSeVazio(mandado?.Interditado);
+                var curador = Rotulo(t, @"curador[a]?(?:\(a\))?")
+                      ?? NomeApos(t, @"nome(?:io|ado|ada|ando)\s+(?:como\s+)?(?:(?:seu|sua)\s+)?curador[a]?(?:\(a\))?(?:\s+(?:definitiv[oa]|provis[óo]ri[oa]))?(?:\s+(?:o|a)\b)?(?:\s+(?:requerente|autor[a]?)\b)?|compareceu|curador[a]?(?:\(a\))?\s+(?:definitiv[oa]\s+)?(?:(?:o|a|o\s+sr\.?|a\s+sra\.?)\s+)?(?=[A-ZÀ-Ý]{2})")
+                      ?? NuloSeVazio(mandado?.Curador);
+                if (curador is not null && interditado is not null && curador == interditado)
+                    interditado = NuloSeVazio(mandado?.Interditado) is { } outro && outro != curador ? outro : null;
                 Por("Interditado(a)", interditado);
                 Por("Curador(a)", curador);
                 Por("Novo curador(a)", curador);
@@ -200,6 +204,17 @@ public static class ExtratorComunicado
 
         if (modelo.Nome == "Texto livre") v["Texto"] = "";
         return new SugestaoComunicado(modelo.Nome, v);
+    }
+
+    private static string? NuloSeVazio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    /// <summary>O OCR às vezes perde o começo do nome ("CARLOS DA SILVA" de "JOÃO CARLOS DA SILVA"):
+    /// usa a forma mais longa do mesmo nome que aparece no texto.</summary>
+    private static string Completar(string nome, string t)
+    {
+        var maior = Nomes(t).Where(n => n.Length > nome.Length && n.EndsWith(" " + nome, StringComparison.OrdinalIgnoreCase))
+                            .OrderBy(n => n.Length).FirstOrDefault();
+        return maior ?? nome;
     }
 
     private static bool EhCampoDeNome(string campo) =>

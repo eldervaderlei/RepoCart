@@ -97,6 +97,26 @@ public class ExtratorComunicadoTests
     }
 
     [Fact]
+    public void DadosDaConferencia_ComDefeitos_SaoCorrigidos()
+    {
+        // OCR cortou o primeiro nome e o termo veio com ponto
+        var s = ExtratorComunicado.Extrair(Amostra("1-completo.txt"), Modelos, Hoje, new DadosMandado
+        {
+            Partes = ["CARLOS DA SILVA", "MARIA APARECIDA SOUZA DA SILVA"], Termo = "15.432",
+        });
+        Assert.Equal("JOÃO CARLOS DA SILVA", s.Campos["Cônjuge 1"]);
+        Assert.Equal("15432", s.Campos["Termo"]);
+
+        // a Conferência devolveu o curador nos dois lugares
+        var i = ExtratorComunicado.Extrair(Amostra("int-2-mandado.txt"), Modelos, Hoje, new DadosMandado
+        {
+            Curador = "CARLOS ALBERTO MOURA", Interditado = "CARLOS ALBERTO MOURA",
+        });
+        Assert.Equal("PAULO MOURA", i.Campos["Interditado(a)"]);
+        Assert.Equal("CARLOS ALBERTO MOURA", i.Campos["Curador(a)"]);
+    }
+
+    [Fact]
     public void MandadoDeInterdicao_DaAmostra()
     {
         var s = ExtratorComunicado.Extrair(Amostra("int-2-mandado.txt"), Modelos, Hoje);
