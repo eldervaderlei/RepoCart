@@ -78,10 +78,9 @@ Também aceita foto ou escaneamento em imagem (JPG, PNG, TIFF, BMP).
 | 5 | **Termo de curatela ou de compromisso** | Um dos dois. Exigido quando a sentença tem força de mandado |
 | 6 | **Qualificação do curador** | Nome, nacionalidade, estado civil, profissão e endereço **em Betim**, procurados em todos os documentos |
 | 7 | **Qualificação do interditado** | Os mesmos dados |
-| 8 | **Certidão atualizada do interditado** | Certidão **do interditado**, emitida há **no máximo 90 dias**: de nascimento se for solteiro, de casamento se for casado, divorciado ou viúvo. Só conta a página que é a própria certidão do registro civil, e a data de juntada no PJe não vale como emissão |
-| 9 | **Trânsito em julgado** | Certidão de trânsito, com a data |
-| 10 | **Justiça gratuita** | Deferida no processo |
-| 11 | **Assinatura eletrônica** | Só quando o documento é digital. No escaneado, confira no papel |
+| 8 | **Trânsito em julgado** | Certidão de trânsito, com a data |
+| 9 | **Justiça gratuita** | Deferida no processo |
+| 10 | **Assinatura eletrônica** | Só quando o documento é digital. No escaneado, confira no papel |
 
 ---
 
@@ -91,7 +90,7 @@ Também aceita foto ou escaneamento em imagem (JPG, PNG, TIFF, BMP).
 |---|---|
 | ✔ **Encontrado** | O item está no documento |
 | **!** **Conferir** | Achou algo, mas precisa de um olhar humano (ex.: só aparece como providência futura) |
-| ✘ **Não encontrado** / **Desatualizada** | Falta o item, ou a certidão passou dos 90 dias |
+| ✘ **Não encontrado** | Falta o item |
 | – **Não se aplica** | O item não é exigido neste caso |
 | ✔ **Conferido manualmente** | A pessoa conferiu e marcou "Conferi no documento e está correto" |
 

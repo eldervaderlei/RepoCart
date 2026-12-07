@@ -397,7 +397,7 @@ function conferir(raw, ctx) {
     { key: 'termo', label: 'Termo de curatela / compromisso', ...intTermo(doc, mand) },
     { key: 'curador', label: 'Qualificação do curador', ...intQualificacao(doc, 'curador', pp.curador) },
     { key: 'interditado', label: 'Qualificação do interditado', ...qInt },
-    { key: 'certidao', label: 'Certidão atualizada do interditado', ...intCertidao(doc, pp.interditado, pp.curador, qInt.estadoCivil || '', ctx) },
+    // A conferência da certidão atualizada (até 90 dias) do interditado foi retirada a pedido do cartório.
     { key: 'transito', label: 'Trânsito em julgado', ...checkTransito(doc) },
     { key: 'justica', label: 'Justiça gratuita', ...just },
     { key: 'assinatura', label: 'Assinatura eletrônica', ...intAssinatura(doc, ctx) }
