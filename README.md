@@ -37,6 +37,8 @@ Ao abrir, o programa consulta a última versão em Releases. Se houver uma mais 
 
 Clique em **Ler PDF** (ou arraste o PDF/foto para a aba Etiquetas). O programa lê o texto (PDF escaneado também, pelo OCR do Windows, sem internet), descobre o tipo de comunicado — óbito, casamento, divórcio, interdição, CPF, união estável… — e preenche nomes, datas, livro/folha/termo (também pela matrícula), cartório, CPF e processo. Nos mandados de divórcio e interdição usa o mesmo motor da Conferência de Mandados. Um aviso mostra o que não foi encontrado: complete e **sempre confira com o documento** antes de imprimir.
 
+**Comunicações da CRC Nacional:** o PDF de *Impressão e Cumprimento em Lote de Comunicações Civis Recebidas* (sistema.registrocivil.org.br) é lido inteiro: cada comunicação vira uma etiqueta na folha. O programa sabe quem é o registrado deste cartório (“Ela/Ele registrada nesse registro civil…”), quem mudou de nome, o livro/folha/termo do assento (“livro B número 0101, folhas 183F” → `L: 101 B F: 183`) e o cartório de origem. O aviso lista, para cada etiqueta, o código da comunicação e **onde anotar** (livro, folha e termo do nascimento neste cartório).
+
 ## Etiquetas: impressora da rede
 
 A aba usa as impressoras **instaladas no Windows**. Para usar uma impressora da rede sem saber o IP:

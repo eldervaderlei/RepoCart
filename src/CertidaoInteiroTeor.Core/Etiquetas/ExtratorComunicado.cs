@@ -28,6 +28,9 @@ public sealed record DadosMandado
 /// <summary>O que foi possível tirar do documento: o modelo e os campos preenchidos.</summary>
 public sealed record SugestaoComunicado(string Modelo, IReadOnlyDictionary<string, string> Campos)
 {
+    /// <summary>Informação extra para o usuário (p.ex. código da CRC e onde anotar neste cartório).</summary>
+    public string Observacao { get; init; } = "";
+
     /// <summary>Campos obrigatórios do modelo que não foram encontrados no documento.</summary>
     public IReadOnlyList<string> Faltando(ModeloComunicado modelo) =>
         modelo.Campos.Where(c => c.Obrigatorio && c.Opcoes.Count == 0 && (!Campos.TryGetValue(c.Nome, out var v) || string.IsNullOrWhiteSpace(v)))
@@ -39,7 +42,7 @@ public sealed record SugestaoComunicado(string Modelo, IReadOnlyDictionary<strin
 /// de comunicado com os campos preenchidos. Funciona sem internet, por regras de texto: o resultado
 /// sempre deve ser conferido.
 /// </summary>
-public static class ExtratorComunicado
+public static partial class ExtratorComunicado
 {
     private const RegexOptions Op = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
@@ -72,7 +75,8 @@ public static class ExtratorComunicado
     {
         var t = Normalizar(texto);
         var plano = SemAcento(t).ToUpperInvariant();
-        var nomeModelo = Tipos.FirstOrDefault(x => x.Regra(plano)).Modelo ?? "Texto livre";
+        var crc = LerCrc(t);
+        var nomeModelo = (crc is not null ? ModeloCrc(crc) : null) ?? Tipos.FirstOrDefault(x => x.Regra(plano)).Modelo ?? "Texto livre";
         var modelo = modelos.FirstOrDefault(m => m.Nome == nomeModelo) ?? modelos.First(m => m.Nome == "Texto livre");
 
         var v = new Dictionary<string, string>();
@@ -83,6 +87,9 @@ public static class ExtratorComunicado
             if (v.TryGetValue(campo, out var atual) && atual.Length > 0) return;
             v[campo] = valor.Trim();
         }
+
+        // Comunicação da CRC Nacional: formato conhecido, os dados dela vêm primeiro
+        if (crc is not null) PreencherCrc(crc, modelo.Nome, Por);
 
         // ---- Específicos de cada tipo ----
         switch (modelo.Nome)
@@ -202,8 +209,8 @@ public static class ExtratorComunicado
             for (var i = 0; i < nomes.Count; i++) Por(camposNome[i].Nome, nomes[i]);
         }
 
-        if (modelo.Nome == "Texto livre") v["Texto"] = "";
-        return new SugestaoComunicado(modelo.Nome, v);
+        if (modelo.Nome == "Texto livre") v["Texto"] = crc is null ? "" : crc.Corpo;
+        return new SugestaoComunicado(modelo.Nome, v) { Observacao = crc is null ? "" : ResumoCrc(crc) };
     }
 
     private static string? NuloSeVazio(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();

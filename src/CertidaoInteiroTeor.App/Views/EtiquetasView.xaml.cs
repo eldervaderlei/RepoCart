@@ -148,8 +148,9 @@ public partial class EtiquetasView : UserControl
         AvisoPdf.IsOpen = false;
         try
         {
-            var sugestao = await LeitorDocumento.SugerirAsync(caminho, _modelos);
-            AplicarSugestao(sugestao, nomeArquivo);
+            var sugestoes = await LeitorDocumento.SugerirTodasAsync(caminho, _modelos);
+            if (sugestoes.Count == 1) AplicarSugestao(sugestoes[0], nomeArquivo);
+            else PorTodasNaFolha(sugestoes, nomeArquivo);
         }
         catch (Exception ex)
         {
@@ -163,6 +164,36 @@ public partial class EtiquetasView : UserControl
             BotaoLerPdf.IsEnabled = true;
             BotaoLerPdf.Content = "Ler PDF";
         }
+    }
+
+    /// <summary>PDF com várias comunicações (lote da CRC): cada uma vira uma etiqueta na folha.</summary>
+    internal void PorTodasNaFolha(IReadOnlyList<SugestaoComunicado> sugestoes, string nomeArquivo)
+    {
+        TerminarEdicao();
+        var primeira = _folha.Count + 1;
+        var linhas = new List<string>();
+        var incompletas = 0;
+        for (var i = 0; i < sugestoes.Count; i++)
+        {
+            var s = sugestoes[i];
+            var modelo = _modelos.First(m => m.Nome == s.Modelo);
+            var campos = modelo.Campos.ToDictionary(c => c.Nome,
+                c => s.Campos.TryGetValue(c.Nome, out var v) && v.Length > 0 ? v : ModeloComunicado.ValorInicial(c, DateTime.Today));
+            _folha.Add(new ItemFolha(Marcacao.Escrever(modelo.Montar(campos))));
+            var faltando = modelo.Nome == "Texto livre" ? ["tipo não reconhecido"] : s.Faltando(modelo);
+            if (faltando.Count > 0) incompletas++;
+            linhas.Add($"{primeira + i}. {s.Modelo}" + (s.Observacao.Length > 0 ? $" — {s.Observacao}" : "") +
+                       (faltando.Count > 0 ? $" FALTA: {string.Join(", ", faltando)}." : ""));
+        }
+        AtualizarFolha();
+
+        AvisoPdf.Title = $"{nomeArquivo}: {sugestoes.Count} comunicações postas na folha";
+        AvisoPdf.Message = (incompletas > 0
+            ? $"{incompletas} etiqueta(s) com dados faltando (____): clique nela na folha para corrigir. "
+            : "Confira cada etiqueta com o documento (clique nela na folha para corrigir). ") + "\n" + string.Join("\n", linhas);
+        AvisoPdf.Severity = incompletas > 0 ? Wpf.Ui.Controls.InfoBarSeverity.Warning : Wpf.Ui.Controls.InfoBarSeverity.Success;
+        AvisoPdf.IsOpen = true;
+        Dialogos?.Notificar($"{sugestoes.Count} etiquetas na folha, uma por comunicação.");
     }
 
     internal void AplicarSugestao(SugestaoComunicado sugestao, string nomeArquivo)
@@ -192,6 +223,7 @@ public partial class EtiquetasView : UserControl
             AvisoPdf.Message = $"Tipo: {modelo.Nome}. Não encontrei: {string.Join(", ", faltando)}. Complete esses campos e confira o resto.";
             AvisoPdf.Severity = Wpf.Ui.Controls.InfoBarSeverity.Warning;
         }
+        if (sugestao.Observacao.Length > 0) AvisoPdf.Message += "\n" + sugestao.Observacao;
         AvisoPdf.IsOpen = true;
     }
 

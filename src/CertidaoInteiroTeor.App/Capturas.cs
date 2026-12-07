@@ -50,11 +50,14 @@ internal static class Capturas
                 {
                     try
                     {
-                        var sug = await Etiquetas.LeitorDocumento.SugerirAsync(arquivoPdf, modelos);
-                        var modelo = modelos.First(m => m.Nome == sug.Modelo);
-                        relatorio.AppendLine($"== {Path.GetFileName(arquivoPdf)} → {sug.Modelo}")
-                                 .AppendLine(Core.Etiquetas.Marcacao.Escrever(modelo.Montar(sug.Campos)))
-                                 .AppendLine("Faltando: " + string.Join(", ", sug.Faltando(modelo))).AppendLine();
+                        foreach (var sug in await Etiquetas.LeitorDocumento.SugerirTodasAsync(arquivoPdf, modelos))
+                        {
+                            var modelo = modelos.First(m => m.Nome == sug.Modelo);
+                            relatorio.AppendLine($"== {Path.GetFileName(arquivoPdf)} → {sug.Modelo}")
+                                     .AppendLine(Core.Etiquetas.Marcacao.Escrever(modelo.Montar(sug.Campos)))
+                                     .AppendLine(sug.Observacao)
+                                     .AppendLine("Faltando: " + string.Join(", ", sug.Faltando(modelo))).AppendLine();
+                        }
                     }
                     catch (Exception ex) { relatorio.AppendLine($"== {Path.GetFileName(arquivoPdf)}: ERRO {ex.Message}").AppendLine(); }
                 }
@@ -65,6 +68,14 @@ internal static class Capturas
                     await janela.Etiquetas.LerDocumentoAsync(digital);
                     await Esperar(1200);
                     Salvar(janela, Path.Combine(pasta, "00d-etiqueta-de-pdf.png"));
+                }
+                // Lote da CRC Nacional: várias comunicações num PDF, uma etiqueta para cada
+                var lote = Path.Combine(amostras, "crc-lote-comunicacoes.pdf");
+                if (File.Exists(lote))
+                {
+                    await janela.Etiquetas.LerDocumentoAsync(lote);
+                    await Esperar(1200);
+                    Salvar(janela, Path.Combine(pasta, "00e-etiquetas-lote-crc.png"));
                 }
             }
 

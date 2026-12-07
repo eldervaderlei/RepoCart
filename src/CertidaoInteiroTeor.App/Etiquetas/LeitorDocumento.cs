@@ -31,12 +31,23 @@ internal static class LeitorDocumento
         return Leitura.Juntar(paginas);
     }
 
-    public static async Task<SugestaoComunicado> SugerirAsync(string caminho, IReadOnlyList<ModeloComunicado> modelos)
+    /// <summary>
+    /// Uma sugestão por comunicado do arquivo: o PDF de "Impressão em Lote" da CRC traz várias comunicações;
+    /// os outros documentos dão uma só.
+    /// </summary>
+    public static async Task<IReadOnlyList<SugestaoComunicado>> SugerirTodasAsync(string caminho, IReadOnlyList<ModeloComunicado> modelos)
     {
         var texto = await LerTextoAsync(caminho);
         if (Leitura.LetrasUteis(texto) < 20)
             throw new InvalidOperationException("Não consegui ler texto neste arquivo. Se for foto ou PDF escaneado, confira se está nítido.");
 
+        if (ExtratorComunicado.SepararComunicacoes(texto).Count > 1 || ExtratorComunicado.LerCrc(texto) is not null)
+            return ExtratorComunicado.ExtrairTodos(texto, modelos, DateTime.Today);
+        return [await SugerirAsync(texto, modelos)];
+    }
+
+    private static async Task<SugestaoComunicado> SugerirAsync(string texto, IReadOnlyList<ModeloComunicado> modelos)
+    {
         var previa = ExtratorComunicado.Extrair(texto, modelos, DateTime.Today);
         DadosMandado? mandado = null;
         // Mandados de divórcio e interdição: o motor da Conferência acha melhor as partes, o nome e o livro do casamento
