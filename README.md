@@ -7,7 +7,7 @@ Um único programa para Windows que junta as ferramentas do cartório, cada uma 
 | Aba | O que faz |
 |---|---|
 | 📑 **Conferência de Mandados** (abre primeiro) | Lê os PDFs do processo e confere os itens para **averbar divórcio** e **registrar interdição**, mostrando onde encontrou cada um e gerando o PDF grifado. Funciona sem internet. |
-| 🏷️ **Etiquetas** | Monta os comunicados de averbação (casamento, óbito, CPF, divórcio, interdição, união estável…) no formato do arquivo modelo do cartório — Arial 8, coluna de 5,6 cm na folha A4 — junta vários na mesma folha e imprime em qualquer impressora instalada no Windows, inclusive as da rede. Também salva no Word. Os modelos de texto podem ser editados e criados no próprio programa. |
+| 🏷️ **Etiquetas** | Monta os comunicados de averbação (casamento, óbito, CPF, divórcio, interdição, união estável…) no formato do arquivo modelo do cartório — Arial 8, coluna de 5,6 cm na folha A4 — junta vários na mesma folha e imprime em qualquer impressora instalada no Windows, inclusive as da rede. Também salva no Word. Os modelos de texto podem ser editados e criados no próprio programa. Com **Ler PDF** (ou arrastando o PDF para a aba), o programa lê o comunicado/mandado/certidão, escolhe o tipo e já preenche a etiqueta — sem internet. |
 | 📖 **Certidão de Inteiro Teor** | Lê as fotos **ou o PDF** do livro (OCR no computador, Google Gemini, ChatGPT ou Claude), monta o texto da certidão e exporta o `.docx` no modelo do cartório. No PDF do livro (ex.: folhas 150 a 200) dá para **escolher a folha** desejada (ex.: 151, frente e verso). |
 
 As abas seguem o mesmo visual: mesmas cores, fonte Segoe UI e cantos arredondados.
@@ -23,6 +23,10 @@ Antes eram dois programas separados, nos repositórios `Inteiro-Teor` e `Cartori
 O `.exe` também fica anexado em **Releases** (na versão do programa, ex.: `v2.1.0`), atualizado a cada mudança no `main`. Esse é o caminho mais garantido: não depende da cota de armazenamento das Actions.
 
 > Para abrir PDFs direto na Conferência, use **Abrir com… → CartorioSuite.exe** no PDF. O programa já abre na aba certa.
+
+## Etiquetas: a partir de um PDF
+
+Clique em **Ler PDF** (ou arraste o PDF/foto para a aba Etiquetas). O programa lê o texto (PDF escaneado também, pelo OCR do Windows, sem internet), descobre o tipo de comunicado — óbito, casamento, divórcio, interdição, CPF, união estável… — e preenche nomes, datas, livro/folha/termo (também pela matrícula), cartório, CPF e processo. Nos mandados de divórcio e interdição usa o mesmo motor da Conferência de Mandados. Um aviso mostra o que não foi encontrado: complete e **sempre confira com o documento** antes de imprimir.
 
 ## Etiquetas: impressora da rede
 

@@ -16,7 +16,7 @@
     <RootNamespace>CertidaoInteiroTeor.App</RootNamespace>
     <Product>Cartório Suite</Product>
     <Company>Cartório de Registro Civil das Pessoas Naturais de Betim/MG</Company>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <ApplicationIcon>..\ConferenciaMandado\app.ico</ApplicationIcon>
     <NeutralLanguage>pt-BR</NeutralLanguage>
     <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>

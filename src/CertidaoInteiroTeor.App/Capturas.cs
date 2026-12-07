@@ -40,6 +40,34 @@ internal static class Capturas
             Salvar(janela, Path.Combine(pasta, "00b-etiquetas.png"));
             SalvarFolhaEtiquetas(Path.Combine(pasta, "00c-folha-etiquetas.png"));
 
+            // Etiqueta a partir de PDF: lê as amostras do repositório (fictícias) e registra o que foi preenchido
+            var amostras = Path.GetFullPath(Path.Combine("tests", "ConferenciaMandado", "amostras"));
+            if (Directory.Exists(amostras))
+            {
+                var relatorio = new System.Text.StringBuilder();
+                var modelos = Core.Etiquetas.ModeloComunicado.Padrao;
+                foreach (var arquivoPdf in Directory.GetFiles(amostras, "*.pdf").OrderBy(f => f))
+                {
+                    try
+                    {
+                        var sug = await Etiquetas.LeitorDocumento.SugerirAsync(arquivoPdf, modelos);
+                        var modelo = modelos.First(m => m.Nome == sug.Modelo);
+                        relatorio.AppendLine($"== {Path.GetFileName(arquivoPdf)} → {sug.Modelo}")
+                                 .AppendLine(Core.Etiquetas.Marcacao.Escrever(modelo.Montar(sug.Campos)))
+                                 .AppendLine("Faltando: " + string.Join(", ", sug.Faltando(modelo))).AppendLine();
+                    }
+                    catch (Exception ex) { relatorio.AppendLine($"== {Path.GetFileName(arquivoPdf)}: ERRO {ex.Message}").AppendLine(); }
+                }
+                File.WriteAllText(Path.Combine(pasta, "00d-etiquetas-de-pdf.txt"), relatorio.ToString());
+                var digital = Path.Combine(amostras, "mandado-digital.pdf");
+                if (File.Exists(digital))
+                {
+                    await janela.Etiquetas.LerDocumentoAsync(digital);
+                    await Esperar(1200);
+                    Salvar(janela, Path.Combine(pasta, "00d-etiqueta-de-pdf.png"));
+                }
+            }
+
             janela.Abas.SelectedItem = janela.AbaInteiroTeor; // as próximas capturas são da Certidão
             await Esperar(1500);
             Salvar(janela, Path.Combine(pasta, "01-inicio.png"));

@@ -122,6 +122,79 @@ public partial class EtiquetasView : UserControl
         Salvar();
     }
 
+    // ================= Ler PDF =================
+
+    private async void AoLerPdf(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Escolha o PDF para fazer a etiqueta",
+            Filter = "PDF ou foto (*.pdf;*.jpg;*.jpeg;*.png)|*.pdf;*.jpg;*.jpeg;*.png|Todos os arquivos (*.*)|*.*",
+        };
+        if (dlg.ShowDialog(Window.GetWindow(this)) == true) await LerDocumentoAsync(dlg.FileName);
+    }
+
+    /// <summary>Lê o PDF (ou foto), escolhe o tipo de comunicado e preenche os campos.</summary>
+    public async Task LerDocumentoAsync(string caminho)
+    {
+        if (!LeitorDocumento.Aceita(caminho))
+        {
+            Dialogos?.Notificar("Use um arquivo PDF ou uma foto (JPG/PNG).", false);
+            return;
+        }
+        var nomeArquivo = System.IO.Path.GetFileName(caminho);
+        BotaoLerPdf.IsEnabled = false;
+        BotaoLerPdf.Content = "Lendo…";
+        AvisoPdf.IsOpen = false;
+        try
+        {
+            var sugestao = await LeitorDocumento.SugerirAsync(caminho, _modelos);
+            AplicarSugestao(sugestao, nomeArquivo);
+        }
+        catch (Exception ex)
+        {
+            AvisoPdf.Title = nomeArquivo;
+            AvisoPdf.Message = ex is InvalidOperationException ? ex.Message : $"Não foi possível ler o arquivo ({ex.Message}).";
+            AvisoPdf.Severity = Wpf.Ui.Controls.InfoBarSeverity.Error;
+            AvisoPdf.IsOpen = true;
+        }
+        finally
+        {
+            BotaoLerPdf.IsEnabled = true;
+            BotaoLerPdf.Content = "Ler PDF";
+        }
+    }
+
+    internal void AplicarSugestao(SugestaoComunicado sugestao, string nomeArquivo)
+    {
+        TerminarEdicao();
+        var modelo = _modelos.First(m => m.Nome == sugestao.Modelo);
+        foreach (var c in _campos) c.Valor = ""; // não leva dados do comunicado anterior
+        if (ModeloAtual != modelo) ListaModelos.SelectedItem = modelo;
+        foreach (var c in _campos)
+            c.Valor = sugestao.Campos.TryGetValue(c.Campo.Nome, out var v) && v.Length > 0 ? v : ModeloComunicado.ValorInicial(c.Campo, DateTime.Today);
+        Refazer();
+
+        var faltando = sugestao.Faltando(modelo);
+        AvisoPdf.Title = $"Lido: {nomeArquivo}";
+        if (modelo.Nome == "Texto livre")
+        {
+            AvisoPdf.Message = "Não reconheci o tipo de comunicado neste documento. Escolha o tipo na lista e preencha os campos.";
+            AvisoPdf.Severity = Wpf.Ui.Controls.InfoBarSeverity.Warning;
+        }
+        else if (faltando.Count == 0)
+        {
+            AvisoPdf.Message = $"Tipo: {modelo.Nome}. Todos os campos foram preenchidos — confira com o documento antes de pôr na folha.";
+            AvisoPdf.Severity = Wpf.Ui.Controls.InfoBarSeverity.Success;
+        }
+        else
+        {
+            AvisoPdf.Message = $"Tipo: {modelo.Nome}. Não encontrei: {string.Join(", ", faltando)}. Complete esses campos e confira o resto.";
+            AvisoPdf.Severity = Wpf.Ui.Controls.InfoBarSeverity.Warning;
+        }
+        AvisoPdf.IsOpen = true;
+    }
+
     // ================= Editor da etiqueta =================
 
     private void ConfigurarEditor()

@@ -54,6 +54,12 @@ public partial class MainWindow : FluentWindow, IDialogos
 
     private void AoArrastarSobre(object sender, DragEventArgs e)
     {
+        if (Abas.SelectedItem == AbaEtiquetas)
+        {
+            e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
         if (Abas.SelectedItem != AbaInteiroTeor) { e.Effects = DragDropEffects.None; e.Handled = true; return; }
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) && ViewModel.Livre ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
@@ -61,6 +67,12 @@ public partial class MainWindow : FluentWindow, IDialogos
 
     private async void AoSoltarArquivos(object sender, DragEventArgs e)
     {
+        // Etiquetas: o PDF solto na aba já vira etiqueta
+        if (Abas.SelectedItem == AbaEtiquetas && e.Data.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } docs)
+        {
+            await Etiquetas.LerDocumentoAsync(docs[0]);
+            return;
+        }
         if (Abas.SelectedItem == AbaInteiroTeor && e.Data.GetData(DataFormats.FileDrop) is string[] arquivos)
             await ViewModel.AdicionarArquivosAsync(arquivos.OrderBy(a => a, StringComparer.CurrentCultureIgnoreCase));
     }
