@@ -20,7 +20,7 @@ Antes eram dois programas separados, nos repositórios `Inteiro-Teor` e `Cartori
 2. Em **Artifacts**, baixe **CartorioSuite-win-x64** e descompacte.
 3. Abra o **`CartorioSuite.exe`**. Não precisa instalar nada (nem o .NET).
 
-Quando houver uma versão marcada (tag `v*`), o `.exe` também fica anexado em **Releases**.
+O `.exe` também fica anexado em **Releases** (na versão do programa, ex.: `v2.1.0`), atualizado a cada mudança no `main`. Esse é o caminho mais garantido: não depende da cota de armazenamento das Actions.
 
 > Para abrir PDFs direto na Conferência, use **Abrir com… → CartorioSuite.exe** no PDF. O programa já abre na aba certa.
 

@@ -97,8 +97,27 @@ jobs:
           git commit -q -m "Capturas de tela de $env:GITHUB_SHA"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas-ci
 
+      # O .exe vai para Releases (não conta na cota de artifacts): nas tags v* e a cada atualização do main,
+      # na versão escrita em <Version> do CertidaoInteiroTeor.App.csproj (ex.: v2.1.0).
+      - name: Versão do programa
+        id: versao
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        shell: pwsh
+        run: |
+          if ("${{ github.ref }}".StartsWith("refs/tags/v")) { $tag = "${{ github.ref_name }}" }
+          else {
+            [xml]$proj = Get-Content src/CertidaoInteiroTeor.App/CertidaoInteiroTeor.App.csproj
+            $tag = "v" + (@($proj.Project.PropertyGroup.Version) | Where-Object { $_ } | Select-Object -First 1)
+          }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          Write-Host "Release: $tag"
+
       - name: Anexar à Release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.versao.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.versao.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Cartório Suite ${{ steps.versao.outputs.tag }}
+          make_latest: true
           files: publish/CartorioSuite.exe
