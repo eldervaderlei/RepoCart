@@ -1,0 +1,45 @@
+== crc-lote-comunicacoes.pdf → Casamento
+Em 28/02/2009, **ANA EXEMPLO DOS SANTOS** casou-se com: **PEDRO FICTICIO DOS SANTOS**, sem alteração nos nomes, conforme L: 101 B F: 183 T: 29573 do Cartório de Embu das Artes, SP. **07/12/2026**
+CRC 39340001 – Casamento Civil, de Embu das Artes, SP. Anotar em: L: 41 A F: 283 T: 28156 (ANA EXEMPLO DOS SANTOS). Obs.: 2°CASAMENTO.
+Faltando: 
+
+== crc-lote-comunicacoes.pdf → Casamento
+Em 05/09/2026, **JOAO TESTE DA SILVA** casou-se com: **CLARA MODELO PEREIRA**, passando a contraente a assinar: **CLARA MODELO PEREIRA DA SILVA**, conforme L: 31 B-AUX F: 97v T: 11653 do Cartório de Belo Horizonte, MG. **07/12/2026**
+CRC 39340002 – Casamento Civil, de Belo Horizonte, MG. Anotar em: L: 102 A F: 15 T: 54321 (JOAO TESTE DA SILVA).
+Faltando: 
+
+== crc-lote-comunicacoes.pdf → Óbito – foi registrado o óbito de…
+Aos 12/11/2026, foi registrado o óbito de **ANTONIO EXEMPLO FERREIRA**, ocorrido em 10/11/2026 conforme: **L: 300 C F: 10 T: 123456** do Cartório de Contagem, MG. **07/12/2026**
+CRC 39340003 – Óbito, de Contagem, MG. Anotar em: L: 20 A F: 5 T: 7000 (ANTONIO EXEMPLO FERREIRA).
+Faltando: 
+
+== interdicao-mandado-juiz.pdf → Interdição
+Aos **____** foi registrada a **interdição** de: **PAULO MOURA,** **sentença proferida** em 02/03/2025 pelo Dr. EDUARDO MARQUES LOTT, MM Juiz de Direito da 2ª Vara de Família, Sucessões e Ausência da Comarca de Betim, MG, foi nomeado curador: **CARLOS ALBERTO MOURA,** conforme: L: ____ F: ____ T: ____ deste cartório. **07/12/2026**
+
+Faltando: Data do registro, Livro, Folha, Termo
+
+== interdicao-sentenca.pdf → Interdição
+Aos **____** foi registrada a **interdição** de: **JOSÉ PEREIRA SANTOS,** **sentença proferida** em 10/04/2025 pelo Dr. EDUARDO MARQUES LOTT, MM Juiz de Direito da 2ª Vara de Família, Sucessões e Ausência da Comarca de Betim, MG, foi nomeada curadora: **ANA LÚCIA PEREIRA SANTOS,** conforme: L: ____ F: ____ T: ____ deste cartório. **07/12/2026**
+
+Faltando: Data do registro, Livro, Folha, Termo
+
+== interdicao-termo.pdf → Interdição
+Aos **____** foi registrada a **interdição** de: **JOSÉ PEREIRA SANTOS,** **sentença proferida** em ____ pelo Dr. EDUARDO MARQUES LOTT, MM Juiz de Direito da 2ª Vara de Família, Sucessões e Ausência da Comarca de Betim, MG, foi nomeada curadora: **ANA LÚCIA PEREIRA SANTOS,** conforme: L: ____ F: ____ T: ____ deste cartório. **07/12/2026**
+
+Faltando: Data do registro, Data da sentença, Livro, Folha, Termo
+
+== mandado-digital.pdf → Divórcio
+Aos **____**, foi averbado à margem do termo de casamento o Divórcio do casal: **JOÃO CARLOS DA SILVA e MARIA APARECIDA SOUZA DA SILVA,** voltando a contraente a assinar o nome de solteira, ou seja: **MARIA APARECIDA SOUZA**, conforme L: 45 B F: 120 T: 15432 deste cartório. **07/12/2026**
+
+Faltando: Data da averbação
+
+== mandado-escaneado.pdf → Divórcio
+Aos **____**, foi averbado à margem do termo de casamento o Divórcio do casal: **CARLOS DA SILVA e MARIA APARECIDA SOUZA DA SILVA,** voltando a contraente a assinar o nome de solteira, ou seja: **MARIA APARECIDA SOUZA**, conforme L: 45 B F: 120 T: 15432 deste cartório. **07/12/2026**
+
+Faltando: Data da averbação
+
+== mandado-pendente.pdf → Divórcio
+Aos **____**, foi averbado à margem do termo de casamento o Divórcio do casal: **CARLOS EDUARDO FERREIRA e ANA PAULA FERREIRA,** continuando a contraente assinar o nome de casada, conforme L: ____ F: ____ T: ____ deste cartório. **07/12/2026**
+
+Faltando: Data da averbação, Livro, Folha, Termo
+
