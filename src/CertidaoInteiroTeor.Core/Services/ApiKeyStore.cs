@@ -24,6 +24,8 @@ public sealed class ApiKeyStore
     public static ApiKeyStore OpenAi() => new("openai");
     public static ApiKeyStore Gemini() => new("gemini");
     public static ApiKeyStore Claude() => new("anthropic");
+    /// <summary>Token de leitura do GitHub, só para baixar atualizações se o repositório for privado.</summary>
+    public static ApiKeyStore GitHub() => new("github");
 
     public bool PossuiChave => File.Exists(_caminho);
 

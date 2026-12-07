@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using CertidaoInteiroTeor.App.Services;
 using CertidaoInteiroTeor.App.ViewModels;
 using CertidaoInteiroTeor.Core.Models;
 using CertidaoInteiroTeor.Core.Services;
@@ -150,6 +151,51 @@ public partial class MainWindow : FluentWindow, IDialogos
     {
         var janela = new DadosCertidaoWindow(sugestao) { Owner = this };
         return janela.ShowDialog() == true ? janela.Resultado : null;
+    }
+
+    private VersaoPublicada? _novaVersao;
+
+    /// <summary>Ao abrir: procura versão nova em segundo plano. Sem internet ou sem acesso, não incomoda.</summary>
+    public async Task ProcurarAtualizacaoAsync()
+    {
+        if (!Atualizador.Disponivel || !_configService.Carregar().ProcurarAtualizacoes) return;
+        try { MostrarAtualizacao(await Atualizador.ProcurarAsync()); }
+        catch (Exception) { /* tenta de novo na próxima abertura */ }
+    }
+
+    /// <summary>Mostra (ou esconde) o botão “Atualizar” no alto da janela.</summary>
+    public void MostrarAtualizacao(VersaoPublicada? versao)
+    {
+        _novaVersao = versao;
+        BotaoAtualizar.Visibility = versao is null ? Visibility.Collapsed : Visibility.Visible;
+        if (versao is null) return;
+        BotaoAtualizar.Content = $"Atualizar para {versao.Versao.ToString(3)}";
+        BotaoAtualizar.ToolTip = $"Há uma versão nova do Cartório Suite (você está na {Atualizador.VersaoTexto}).";
+        BotaoAtualizar.IsEnabled = true;
+    }
+
+    private async void AoClicarAtualizar(object sender, RoutedEventArgs e)
+    {
+        if (_novaVersao is not { } versao) return;
+        var notas = versao.Notas.Trim();
+        if (notas.Length > 700) notas = notas[..700] + "…";
+        var mensagem = $"Versão nova: {versao.Versao.ToString(3)} (você está na {Atualizador.VersaoTexto}).\n\n" +
+                       (notas.Length > 0 ? $"O que mudou:\n{notas}\n\n" : "") +
+                       $"O programa vai baixar a versão nova ({versao.Tamanho / 1_048_576.0:0} MB), fechar e abrir de novo já atualizado. " +
+                       "Antes, termine e salve o que estiver fazendo. As configurações, modelos e impressoras continuam como estão.";
+        if (!await ConfirmarAsync("Atualizar o Cartório Suite", mensagem, "Atualizar agora")) return;
+
+        BotaoAtualizar.IsEnabled = false;
+        var progresso = new Progress<double>(p => BotaoAtualizar.Content = $"Baixando… {p:P0}");
+        try
+        {
+            await Atualizador.InstalarAsync(versao, progresso);
+        }
+        catch (Exception ex)
+        {
+            MostrarAtualizacao(versao);
+            await ErroAsync("Não foi possível atualizar", ex is InvalidOperationException ? ex.Message : $"{ex.GetType().Name}: {ex.Message}");
+        }
     }
 
     public bool AbrirConfiguracoes() => new SettingsWindow(_configService) { Owner = this }.ShowDialog() == true;

@@ -112,6 +112,26 @@
                     </StackPanel>
                 </Border>
 
+                <Border Style="{StaticResource Cartao}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Atualizações" Style="{StaticResource TituloCartao}" />
+                        <TextBlock x:Name="VersaoInstalada" Style="{StaticResource TextoSecundario}" Margin="0,2,0,8" />
+                        <ui:ToggleSwitch x:Name="ProcurarAtualizacoes"
+                                         Content="Ao abrir, procurar versão nova (aparece o botão “Atualizar” no alto da janela)" />
+
+                        <TextBlock Text="Token do GitHub (só se o repositório do programa for privado)" Margin="0,14,0,4" />
+                        <TextBlock Style="{StaticResource TextoSecundario}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,6"
+                                   Text="Com o repositório público, deixe em branco. Se for privado: no GitHub, Settings → Developer settings → Fine-grained tokens → Generate new token, Repository access: só o RepoCart, Permissions → Contents: Read-only. Fica salvo criptografado só para o seu usuário do Windows." />
+                        <TextBlock x:Name="TokenAtual" FontSize="12" Margin="0,0,0,4" />
+                        <DockPanel>
+                            <ui:Button x:Name="BotaoProcurar" DockPanel.Dock="Right" Content="Procurar agora" Margin="8,0,0,0" Click="AoProcurarAtualizacao" />
+                            <ui:Button DockPanel.Dock="Right" Content="Apagar" Margin="8,0,0,0" Appearance="Transparent" Click="AoApagarToken" />
+                            <ui:PasswordBox x:Name="NovoToken" PlaceholderText="Cole aqui o token (deixe vazio para manter o atual)" />
+                        </DockPanel>
+                        <TextBlock x:Name="ResultadoAtualizacao" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock x:Name="CaminhoConfig" Style="{StaticResource TextoSecundario}" FontSize="12" Margin="4,0,4,12" />
             </StackPanel>
         </ScrollViewer>

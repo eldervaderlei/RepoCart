@@ -58,6 +58,12 @@ public partial class App : Application
         var i = Array.FindIndex(e.Args, a => a.Equals("--screenshot", StringComparison.OrdinalIgnoreCase));
         if (i >= 0 && i + 1 < e.Args.Length)
             _ = Capturas.GerarAsync(janela, configService, e.Args[i + 1]);
+        else
+        {
+            // Atualização automática: procura versão nova no GitHub sem atrapalhar a abertura.
+            Services.Atualizador.LimparVersaoAntiga();
+            _ = janela.ProcurarAtualizacaoAsync();
+        }
     }
 
     private void AoOcorrerErroNaoTratado(object sender, DispatcherUnhandledExceptionEventArgs e)

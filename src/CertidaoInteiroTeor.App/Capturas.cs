@@ -121,7 +121,17 @@ internal static class Capturas
             cfg.MotorClaude.IsChecked = true;
             await Esperar(800);
             Salvar(cfg, Path.Combine(pasta, "08b-configuracoes-claude.png"));
+            cfg.MotorLocal.IsChecked = true;
+            cfg.ResultadoAtualizacao.BringIntoView();
+            await Esperar(800);
+            Salvar(cfg, Path.Combine(pasta, "08c-configuracoes-atualizacoes.png"));
             cfg.Close();
+
+            // Botão de atualização no alto da janela (versão fictícia, só para ver o visual)
+            janela.MostrarAtualizacao(new CertidaoInteiroTeor.Core.Services.VersaoPublicada(new Version(9, 9, 9), "v9.9.9", "", "", 0, ""));
+            await Esperar(600);
+            Salvar(janela, Path.Combine(pasta, "08d-botao-atualizar.png"));
+            janela.MostrarAtualizacao(null);
 
             // PDF na Certidão de Inteiro Teor: janela de escolha das páginas/folhas (amostra fictícia do repositório)
             var pdf = Path.GetFullPath(Path.Combine("tests", "ConferenciaMandado", "amostras", "mandado-escaneado.pdf"));

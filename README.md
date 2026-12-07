@@ -20,7 +20,16 @@ Antes eram dois programas separados, nos repositórios `Inteiro-Teor` e `Cartori
 2. Em **Artifacts**, baixe **CartorioSuite-win-x64** e descompacte.
 3. Abra o **`CartorioSuite.exe`**. Não precisa instalar nada (nem o .NET).
 
-O `.exe` também fica anexado em **Releases** (na versão do programa, ex.: `v2.1.0`), atualizado a cada mudança no `main`. Esse é o caminho mais garantido: não depende da cota de armazenamento das Actions.
+O `.exe` também fica anexado em **Releases**: cada mudança no `main` vira uma versão nova (`v2.2.<número do build>`). Esse é o caminho mais garantido: não depende da cota de armazenamento das Actions.
+
+### Atualização automática
+
+Ao abrir, o programa consulta a última versão em Releases. Se houver uma mais nova, aparece o botão **“Atualizar para 2.2.x”** no alto da janela: ele baixa o `.exe` novo, troca o arquivo e abre o programa de novo. Configurações, modelos de etiqueta e impressoras ficam em `%APPDATA%` e não mudam.
+
+- Repositório **público**: não precisa de nada.
+- Repositório **privado**: em *Configurações → Atualizações*, informe um token do GitHub só de leitura (*Fine-grained token*, acesso só ao RepoCart, *Contents: Read-only*). Ele fica criptografado para o usuário do Windows.
+- O `.exe` precisa estar numa pasta em que o usuário possa gravar (Documentos, Área de Trabalho…), não em `C:\Program Files`.
+- Para mudar a versão principal (ex.: 2.3), altere `<Version>` em `CertidaoInteiroTeor.App.csproj`; o último número é o do build.
 
 > Para abrir PDFs direto na Conferência, use **Abrir com… → CartorioSuite.exe** no PDF. O programa já abre na aba certa.
 

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using CertidaoInteiroTeor.App.Services;
 using CertidaoInteiroTeor.Core.Errors;
 using CertidaoInteiroTeor.Core.Online;
 using CertidaoInteiroTeor.Core.Models;
@@ -29,6 +30,8 @@ public partial class SettingsWindow : FluentWindow
     private readonly Provedor _chatGpt;
     private readonly Provedor _claude;
     private Provedor? _atual;
+    private readonly ApiKeyStore _tokenGitHub = ApiKeyStore.GitHub();
+    private bool _apagarToken;
 
     public SettingsWindow(ConfigService configService)
     {
@@ -45,6 +48,9 @@ public partial class SettingsWindow : FluentWindow
         RemoverBarrasPadrao.IsChecked = _config.RemoverBarrasPorPadrao;
         MelhorarFotoAuto.IsChecked = _config.MelhorarFotoAutomaticamente;
         CaminhoConfig.Text = $"As configurações ficam em {configService.CaminhoArquivo}";
+        VersaoInstalada.Text = $"Versão instalada: {Atualizador.VersaoTexto}";
+        ProcurarAtualizacoes.IsChecked = _config.ProcurarAtualizacoes;
+        AtualizarTokenAtual();
 
         MotorLocal.IsChecked = _config.MotorLeitura == MotorLeitura.Local;
         MotorGemini.IsChecked = _config.MotorLeitura == MotorLeitura.Gemini;
@@ -151,6 +157,50 @@ public partial class SettingsWindow : FluentWindow
         AtualizarChaveAtual();
     }
 
+    private string? TokenParaUsar() => NovoToken.Password.Trim() is { Length: > 0 } t ? t : (_apagarToken ? null : _tokenGitHub.Carregar());
+
+    private void AtualizarTokenAtual()
+    {
+        var token = _apagarToken ? null : _tokenGitHub.Carregar();
+        TokenAtual.Text = token is null ? "Nenhum token salvo." : $"Token salvo: {ApiKeyStore.Mascarar(token)}";
+    }
+
+    private void AoApagarToken(object sender, RoutedEventArgs e)
+    {
+        _apagarToken = true;
+        NovoToken.Password = string.Empty;
+        AtualizarTokenAtual();
+    }
+
+    private async void AoProcurarAtualizacao(object sender, RoutedEventArgs e)
+    {
+        BotaoProcurar.IsEnabled = false;
+        ResultadoAtualizacao.Foreground = Brushes.Gray;
+        ResultadoAtualizacao.Text = "Procurando…";
+        try
+        {
+            // Usa o token digitado agora, mesmo antes de salvar (o download usa o salvo: salve antes de atualizar).
+            var nova = await new Atualizacoes().ProcurarAsync(Atualizador.VersaoAtual, TokenParaUsar() ?? "");
+            ResultadoAtualizacao.Foreground = new SolidColorBrush(Color.FromRgb(0x2E, 0x7D, 0x32));
+            if (nova is null)
+                ResultadoAtualizacao.Text = $"✔ Você já está na versão mais nova ({Atualizador.VersaoTexto}).";
+            else
+            {
+                ResultadoAtualizacao.Text = $"✔ Versão {nova.Versao.ToString(3)} disponível. Clique em Salvar e depois em “Atualizar para {nova.Versao.ToString(3)}”, no alto da janela.";
+                (Owner as MainWindow)?.MostrarAtualizacao(nova);
+            }
+        }
+        catch (InvalidOperationException ex)
+        {
+            ResultadoAtualizacao.Foreground = new SolidColorBrush(Color.FromRgb(0xB0, 0x1E, 0x1E));
+            ResultadoAtualizacao.Text = "✖ " + ex.Message;
+        }
+        finally
+        {
+            BotaoProcurar.IsEnabled = true;
+        }
+    }
+
     private void AoMudarConfianca(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (ValorConfianca is not null) ValorConfianca.Text = $"{e.NewValue:0}";
@@ -172,6 +222,7 @@ public partial class SettingsWindow : FluentWindow
         _config.ModeloGemini = string.IsNullOrWhiteSpace(_gemini.Modelo) ? AppConfig.ModeloGeminiPadrao : _gemini.Modelo.Trim();
         _config.ModeloChatGpt = string.IsNullOrWhiteSpace(_chatGpt.Modelo) ? AppConfig.ModeloChatGptPadrao : _chatGpt.Modelo.Trim();
         _config.ModeloClaude = string.IsNullOrWhiteSpace(_claude.Modelo) ? AppConfig.ModeloClaudePadrao : _claude.Modelo.Trim();
+        _config.ProcurarAtualizacoes = ProcurarAtualizacoes.IsChecked == true;
 
         if (Selecionado is { } p && string.IsNullOrWhiteSpace(p.ChaveParaUsar()))
         {
@@ -188,6 +239,8 @@ public partial class SettingsWindow : FluentWindow
                 if (prov.Apagar && prov.NovaChave.Trim().Length == 0) prov.Chaves.Remover();
                 if (prov.NovaChave.Trim().Length > 0) prov.Chaves.Salvar(prov.NovaChave);
             }
+            if (NovoToken.Password.Trim().Length > 0) _tokenGitHub.Salvar(NovoToken.Password);
+            else if (_apagarToken) _tokenGitHub.Remover();
             _configService.Salvar(_config);
             DialogResult = true;
         }

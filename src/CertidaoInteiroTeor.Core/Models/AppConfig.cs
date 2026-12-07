@@ -55,6 +55,9 @@ public sealed class AppConfig
     /// <summary>Checkbox "Remover barras" vem marcado ao abrir o programa?</summary>
     public bool RemoverBarrasPorPadrao { get; set; } = true;
 
+    /// <summary>Ao abrir, procura versão nova do programa em Releases do GitHub.</summary>
+    public bool ProcurarAtualizacoes { get; set; } = true;
+
     public const int LadoMaximoImagemPadrao = 6000;
 
     /// <summary>

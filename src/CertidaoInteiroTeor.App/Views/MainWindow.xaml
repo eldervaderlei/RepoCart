@@ -29,6 +29,10 @@
                 <ui:SymbolIcon Symbol="BookOpen24" />
             </ui:TitleBar.Icon>
             <ui:TitleBar.TrailingContent>
+                <StackPanel Orientation="Horizontal">
+                <!-- Aparece quando há versão nova publicada no GitHub -->
+                <ui:Button x:Name="BotaoAtualizar" Visibility="Collapsed" Appearance="Primary" Icon="{ui:SymbolIcon ArrowDownload24}"
+                           Margin="0,0,8,0" Padding="10,4" Click="AoClicarAtualizar" />
                 <StackPanel x:Name="FerramentasInteiroTeor" Orientation="Horizontal">
                 <Border CornerRadius="10" Padding="10,2" Margin="0,0,8,0" VerticalAlignment="Center"
                         Background="{Binding UsaOnline, Converter={StaticResource CorMotor}}">
@@ -36,6 +40,7 @@
                 </Border>
                 <ui:Button Appearance="Transparent" Icon="{ui:SymbolIcon Settings24}" Content="Configurações"
                            Command="{Binding ConfiguracoesCommand}" Margin="0,0,8,0" Padding="10,4" />
+                </StackPanel>
                 </StackPanel>
             </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
