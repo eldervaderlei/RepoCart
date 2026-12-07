@@ -37,6 +37,21 @@ internal static class SelfTest
                 "MANDADO DE AVERBAÇÃO. A presente sentença servirá como mandado. Transitou em julgado em 10/01/2025.");
             if (conf.Itens.Count != 4) return 5;
 
+            // Etiquetas: modelo do comunicado, folha para a impressora (WPF) e arquivo do Word
+            var casamento = Core.Etiquetas.ModeloComunicado.Padrao.First(m => m.Nome == "Casamento");
+            var etiqueta = casamento.Montar(new Dictionary<string, string>
+            {
+                ["Data do casamento"] = "26092026", ["Registrado(a)"] = "A", ["Cônjuge"] = "B",
+                ["Livro"] = "1", ["Folha"] = "2", ["Termo"] = "3", ["Data do comunicado"] = "01/01/2026",
+            });
+            if (!Core.Etiquetas.Marcacao.TextoSimples(etiqueta).StartsWith("Em 26/09/2026, A casou-se com: B")) return 10;
+            if (Etiquetas.ImpressaoEtiquetas.MontarDocumento([etiqueta, etiqueta], 0, new()).Pages.Count != 1) return 11;
+            using (var ms = new MemoryStream())
+            {
+                Core.Etiquetas.DocxEtiquetas.Exportar(ms, [etiqueta]);
+                if (ms.Length == 0) return 12;
+            }
+
             // PDF na Certidão de Inteiro Teor: cada página vira imagem e passa pelo tratamento das fotos
             if (pdf is not null)
             {

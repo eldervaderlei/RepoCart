@@ -1,0 +1,62 @@
+<ui:FluentWindow x:Class="CertidaoInteiroTeor.App.Views.EditarModeloWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        Title="Modelo de comunicado" Width="760" Height="680" MinHeight="480"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        ExtendsContentIntoTitleBar="True" WindowBackdropType="None"
+        Background="{DynamicResource ApplicationBackgroundBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Modelo de comunicado" ShowMinimize="False" ShowMaximize="False" />
+
+        <Grid Grid.Row="1" Margin="20,4,20,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock Text="Nome do modelo" FontWeight="SemiBold" Margin="0,0,0,4" />
+            <ui:TextBox x:Name="CaixaNome" Grid.Row="1" PlaceholderText="Ex.: Divórcio consensual" />
+            <TextBlock Grid.Row="2" Text="Texto da etiqueta" FontWeight="SemiBold" Margin="0,14,0,4" />
+            <TextBox x:Name="CaixaTexto" Grid.Row="3" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="13" />
+            <Border Grid.Row="4" Style="{StaticResource Cartao}" Margin="0,12,0,0" Padding="12,10">
+                <StackPanel>
+                    <TextBlock FontWeight="SemiBold" Text="Como escrever o modelo" Margin="0,0,0,4" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" FontSize="12">
+                        <Run FontWeight="SemiBold">{Nome do campo}</Run> vira um campo para preencher. Campos que começam com “Data” aceitam 26092026;
+                        <Run FontWeight="SemiBold">{Cartório}</Run> vazio vira “deste cartório”; <Run FontWeight="SemiBold">{Data do comunicado}</Run> já vem com a data de hoje.
+                        <LineBreak />
+                        <Run FontWeight="SemiBold">{Campo|opção 1|opção 2}</Run> dá uma lista de sugestões.
+                        <LineBreak />
+                        <Run FontWeight="SemiBold">**texto**</Run> sai em negrito.
+                        <LineBreak />
+                        <Run FontWeight="SemiBold">[trecho]</Run> só aparece se o campo dentro dele for preenchido;
+                        <Run FontWeight="SemiBold">[trecho || outro]</Run> usa “outro” quando estiver vazio.
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="2" Margin="20,16,20,20">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <ui:Button x:Name="BotaoExcluir" Appearance="Danger" Icon="{ui:SymbolIcon Delete24}" Click="AoExcluir" Padding="14,8" />
+            <ui:Button Grid.Column="2" Content="Cancelar" Appearance="Secondary" Padding="18,8" IsCancel="True" />
+            <ui:Button Grid.Column="4" Content="Salvar modelo" Appearance="Primary" Padding="18,8" Click="AoSalvar" IsDefault="True" />
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

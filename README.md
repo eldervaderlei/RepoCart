@@ -7,9 +7,10 @@ Um único programa para Windows que junta as ferramentas do cartório, cada uma 
 | Aba | O que faz |
 |---|---|
 | 📑 **Conferência de Mandados** (abre primeiro) | Lê os PDFs do processo e confere os itens para **averbar divórcio** e **registrar interdição**, mostrando onde encontrou cada um e gerando o PDF grifado. Funciona sem internet. |
+| 🏷️ **Etiquetas** | Monta os comunicados de averbação (casamento, óbito, CPF, divórcio, interdição, união estável…) no formato do arquivo modelo do cartório — Arial 8, coluna de 5,6 cm na folha A4 — junta vários na mesma folha e imprime em qualquer impressora instalada no Windows, inclusive as da rede. Também salva no Word. Os modelos de texto podem ser editados e criados no próprio programa. |
 | 📖 **Certidão de Inteiro Teor** | Lê as fotos **ou o PDF** do livro (OCR no computador, Google Gemini, ChatGPT ou Claude), monta o texto da certidão e exporta o `.docx` no modelo do cartório. No PDF do livro (ex.: folhas 150 a 200) dá para **escolher a folha** desejada (ex.: 151, frente e verso). |
 
-As duas abas seguem o mesmo visual: mesmas cores, fonte Segoe UI e cantos arredondados.
+As abas seguem o mesmo visual: mesmas cores, fonte Segoe UI e cantos arredondados.
 
 Antes eram dois programas separados, nos repositórios `Inteiro-Teor` e `CartorioBetim`.
 
@@ -23,6 +24,18 @@ Quando houver uma versão marcada (tag `v*`), o `.exe` também fica anexado em *
 
 > Para abrir PDFs direto na Conferência, use **Abrir com… → CartorioSuite.exe** no PDF. O programa já abre na aba certa.
 
+## Etiquetas: impressora da rede
+
+A aba usa as impressoras **instaladas no Windows**. Para usar uma impressora da rede sem saber o IP:
+
+1. Clique no botão de impressora com **+** ao lado da lista: o Windows procura sozinho as impressoras da rede.
+2. Escolha a impressora, conclua e clique em **atualizar a lista**.
+3. Se ela não aparecer, use **"A impressora que eu quero não está na lista"** e digite `\\NOME-DO-COMPUTADOR\NOME-DA-IMPRESSORA` (impressora compartilhada por outro computador).
+
+Se a etiqueta sair um pouco fora do lugar em alguma impressora, abra **Posição na folha** e ajuste os milímetros: o ajuste fica guardado para cada impressora. Ali também dá para começar a imprimir mais abaixo, para reaproveitar uma folha já usada.
+
+Os modelos de comunicado ficam no programa; os alterados ou criados no botão ✏️/➕ são guardados em `%APPDATA%\CertidaoInteiroTeor\etiquetas.json`, junto com a folha em montagem e a última impressora usada.
+
 ## Privacidade
 
 - **Conferência de Mandados:** nada sai do computador. O OCR de PDFs escaneados usa o reconhecimento de texto do próprio Windows.
@@ -34,6 +47,7 @@ Quando houver uma versão marcada (tag `v*`), o `.exe` também fica anexado em *
 src/
   CertidaoInteiroTeor.App/    janela principal (WPF) com as abas → gera CartorioSuite.exe
   CertidaoInteiroTeor.Core/   OCR, IA online, formatação e exportação .docx
+    Etiquetas/                modelos dos comunicados, folha .docx e configurações da aba Etiquetas
   ConferenciaMandado/         Conferência de Mandados (Windows Forms, exibida dentro da aba)
     Engine/*.js               regras de conferência (divórcio, interdição), executadas pelo Jint
 tests/

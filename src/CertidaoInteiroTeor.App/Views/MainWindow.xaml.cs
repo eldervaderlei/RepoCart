@@ -48,7 +48,7 @@ public partial class MainWindow : FluentWindow, IDialogos
     {
         var conferencia = Abas.SelectedItem == AbaConferencia;
         // O motor de leitura e as Configurações são da Certidão de Inteiro Teor
-        FerramentasInteiroTeor.Visibility = conferencia ? Visibility.Collapsed : Visibility.Visible;
+        FerramentasInteiroTeor.Visibility = Abas.SelectedItem == AbaInteiroTeor ? Visibility.Visible : Visibility.Collapsed;
         if (conferencia) MostrarConferencia();
     }
 

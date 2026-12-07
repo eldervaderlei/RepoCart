@@ -31,6 +31,15 @@ internal static class Capturas
             await Esperar(2500);
             // A Conferência de Mandados é Windows Forms: só aparece numa cópia da tela de verdade.
             SalvarTela(janela, Path.Combine(pasta, "00-conferencia.png"));
+
+            // Etiquetas: formulário, etiqueta, prévia da folha e a folha como sai na impressora
+            janela.Abas.SelectedItem = janela.AbaEtiquetas;
+            await Esperar(1000);
+            janela.Etiquetas.Demonstrar();
+            await Esperar(1200);
+            Salvar(janela, Path.Combine(pasta, "00b-etiquetas.png"));
+            SalvarFolhaEtiquetas(Path.Combine(pasta, "00c-folha-etiquetas.png"));
+
             janela.Abas.SelectedItem = janela.AbaInteiroTeor; // as próximas capturas são da Certidão
             await Esperar(1500);
             Salvar(janela, Path.Combine(pasta, "01-inicio.png"));
@@ -107,6 +116,28 @@ internal static class Capturas
             codigo = 1;
         }
         Application.Current.Shutdown(codigo);
+    }
+
+    private static void SalvarFolhaEtiquetas(string arquivo)
+    {
+        var etiquetas = new[]
+        {
+            "Em 26/09/2026, **JOÃO EXEMPLO DA SILVA** casou-se com: **MARIA EXEMPLO DE SOUZA**, sem alteração nos nomes, conforme L: 31 B-AUX F: 97 T: 11653 do Cartório de Divinópolis, MG, registrado aos 28/09/2026. **05/10/2026**",
+            "Aos 10/11/2026, foi registrado o óbito de **JOSÉ EXEMPLO ANDRADE**, ocorrido em 10/11/2026 conforme: **L: 235 C F: 211 T: 84722** deste cartório. **11/11/2026**",
+            "Em 28/02/2025, nos termos do provimento nº 63/2017 do CNJ, averbo o CPF nº 123 456 789-09, à margem do termo do nascimento. C-1754/25",
+        }.Select(m => Core.Etiquetas.Marcacao.Ler(m)).ToList();
+        var pagina = Etiquetas.ImpressaoEtiquetas.MontarPaginas(etiquetas, 0, new Core.Etiquetas.AjusteImpressora(), guia: false)[0];
+        var tamanho = new Size(Etiquetas.ImpressaoEtiquetas.PaginaLargura, Etiquetas.ImpressaoEtiquetas.PaginaAltura);
+        pagina.Measure(tamanho);
+        pagina.Arrange(new Rect(tamanho));
+        pagina.UpdateLayout();
+        var rtb = new RenderTargetBitmap((int)(tamanho.Width * 2), (int)(tamanho.Height * 2), 192, 192, PixelFormats.Pbgra32);
+        rtb.Render(pagina);
+        var png = new PngBitmapEncoder();
+        png.Frames.Add(BitmapFrame.Create(rtb));
+        using var f = File.Create(arquivo);
+        png.Save(f);
+        Core.Etiquetas.DocxEtiquetas.Exportar(Path.ChangeExtension(arquivo, ".docx"), etiquetas);
     }
 
     private static async Task Esperar(int ms)

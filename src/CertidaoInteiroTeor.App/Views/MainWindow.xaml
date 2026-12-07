@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:controls="clr-namespace:CertidaoInteiroTeor.App.Controls"
+        xmlns:views="clr-namespace:CertidaoInteiroTeor.App.Views"
         xmlns:wfi="clr-namespace:System.Windows.Forms.Integration;assembly=WindowsFormsIntegration"
         Title="Cartório Suite"
         Width="1366" Height="768" MinWidth="1024" MinHeight="640"
@@ -49,6 +50,16 @@
             </TabItem.Header>
             <!-- Preenchido na primeira vez que a aba é aberta (MainWindow.xaml.cs) -->
             <wfi:WindowsFormsHost x:Name="HospedeConferencia" Margin="0,8,0,0" />
+          </TabItem>
+
+          <TabItem x:Name="AbaEtiquetas">
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="TagMultiple24" Margin="0,0,6,0" />
+                    <TextBlock Text="Etiquetas" VerticalAlignment="Center" />
+                </StackPanel>
+            </TabItem.Header>
+            <views:EtiquetasView x:Name="Etiquetas" />
           </TabItem>
 
           <TabItem x:Name="AbaInteiroTeor">
