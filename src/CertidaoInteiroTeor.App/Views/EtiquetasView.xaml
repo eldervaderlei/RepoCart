@@ -34,11 +34,11 @@
 
     <Grid Margin="0,8,0,0">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="5*" MinWidth="320" />
-            <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="5*" MinWidth="360" />
-            <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="6*" MinWidth="360" />
+            <ColumnDefinition Width="5*" MinWidth="250" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="5*" MinWidth="280" />
+            <ColumnDefinition Width="12" />
+            <ColumnDefinition Width="6*" MinWidth="320" />
         </Grid.ColumnDefinitions>
 
         <!-- ============ 1. TIPO E DADOS ============ -->
@@ -241,7 +241,7 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <ui:Button Grid.Column="0" Appearance="Secondary" Icon="{ui:SymbolIcon DocumentArrowDown24}" Content="Salvar no Word"
+                        <ui:Button Grid.Column="0" Appearance="Secondary" Icon="{ui:SymbolIcon DocumentArrowDown24}" Content="Word" ToolTip="Salvar no Word (mesmo formato do arquivo modelo)"
                                    HorizontalAlignment="Stretch" Padding="12,10" Click="AoSalvarWord" />
                         <ui:Button Grid.Column="2" Appearance="Secondary" Icon="{ui:SymbolIcon Options24}" Padding="10,10"
                                    ToolTip="Imprimir pela janela do Windows (cópias, bandeja, outra impressora)" Click="AoImprimirComOpcoes" />
